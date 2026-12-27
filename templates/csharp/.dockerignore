@@ -1,0 +1,8 @@
+.env*
+**/bin/
+**/obj/
+data/
+*.db
+*.sqlite*
+*.log
+TelegramBot.Tests/
