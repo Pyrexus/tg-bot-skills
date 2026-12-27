@@ -1,4 +1,5 @@
 import { Bot, webhookCallback } from "grammy";
+import { marketplace, shopOwner } from "./marketplace.js";
 import { recordSuccessfulPayment, rememberUser } from "./db.js";
 import {
   DEMO_CURRENCY,
@@ -12,8 +13,15 @@ import { replyKeyboardMarkup, sendEphemeralCallback, shopRichMessage, validateRi
 
 const WEBHOOK_PATH = "/telegram/webhook";
 
-function createBot(token: string, database: D1Database): Bot {
-  const bot = new Bot(token);
+export function createBot(env: Env): Bot {
+  const database = env.BOT_DB;
+  const bot = new Bot(env.BOT_TOKEN);
+  if (env.BOT_MODE === "marketplace") {
+    const owner = shopOwner(env.OWNER_ID);
+    bot.use(async (ctx) => { await marketplace(ctx, database, owner); });
+    return bot;
+  }
+  if (env.BOT_MODE && env.BOT_MODE !== "demo") throw new Error("Unknown BOT_MODE");
 
   bot.command("start", async (ctx) => {
     if (ctx.from) await rememberUser(database, ctx.from.id, ctx.from.username ?? null);
@@ -86,7 +94,7 @@ function createBot(token: string, database: D1Database): Bot {
       cancel: "Cancelled.",
       more: "More details are available in the product description.",
     };
-    const reply = replies[ctx.callbackQuery.data];
+    const reply = Object.hasOwn(replies, ctx.callbackQuery.data) ? replies[ctx.callbackQuery.data] : undefined;
     if (!reply) {
       await ctx.answerCallbackQuery({ text: "This button is no longer available." });
       return;
@@ -115,7 +123,7 @@ function createBot(token: string, database: D1Database): Bot {
 }
 
 export function createWorker(env: Env) {
-  const bot = createBot(env.BOT_TOKEN, env.BOT_DB);
+  const bot = createBot(env);
   const handleUpdate = webhookCallback(bot, "cloudflare-mod", {
     secretToken: env.TELEGRAM_WEBHOOK_SECRET,
   });
@@ -136,6 +144,7 @@ export function createWorker(env: Env) {
         });
       }
       if (
+        !env.TELEGRAM_WEBHOOK_SECRET || env.TELEGRAM_WEBHOOK_SECRET.startsWith("replace-") ||
         request.headers.get("X-Telegram-Bot-Api-Secret-Token") !==
         env.TELEGRAM_WEBHOOK_SECRET
       ) {

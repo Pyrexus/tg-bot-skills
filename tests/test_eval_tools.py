@@ -11,6 +11,23 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EvalToolTests(unittest.TestCase):
+    def test_generated_worker_activates_the_shop_and_reports_provider_gaps(self):
+        from scripts.generate_project import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            worker = Path(directory) / "worker"
+            plan, errors = generate("Sell fruit with online payments without a VPS", worker)
+            self.assertFalse(errors)
+            self.assertEqual(json.loads((worker / "wrangler.jsonc").read_text())["vars"]["BOT_MODE"], "marketplace")
+            self.assertIn("payments", plan["project"]["needs_implementation"])
+            self.assertTrue((worker / "migrations/0003_pickup_orders.sql").exists())
+            self.assertIn("cash at pickup", (worker / "BOT_SPEC.md").read_text(encoding="utf-8"))
+            unrelated = Path(directory) / "books"
+            plan, errors = generate("Build a book shop on my VPS", unrelated)
+            self.assertFalse(errors)
+            self.assertEqual(plan["project"]["mode"], "starter")
+            self.assertIn("marketplace", plan["project"]["needs_implementation"])
+
     def test_generator_copies_selected_template_and_writes_plan(self):
         from scripts.generate_project import generate
         from scripts.plan_bot import Answers

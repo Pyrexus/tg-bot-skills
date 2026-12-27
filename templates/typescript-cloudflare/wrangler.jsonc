@@ -4,6 +4,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-27",
   "workers_dev": true,
+  "vars": { "BOT_MODE": "demo" },
   "d1_databases": [
     {
       "binding": "BOT_DB",

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -23,10 +24,37 @@ except ImportError:
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def project_profile(plan: dict) -> dict:
+    """Select a workflow only when the starter and requested product agree."""
+    template = plan["template_path"]
+    features = set(plan["features"])
+    mode = "starter"
+    steps = ["Implement the requested behavior and remove unrelated example commands."]
+    pending = features - {"long_polling", "mtproto_session", "rich_messages"}
+    if ("marketplace" in features and template in {"templates/python", "templates/typescript-cloudflare"}
+            and re.search(r"\b(?:fruits?|apples?|bananas?|oranges?)\b", plan["intent"], re.I)):
+        mode = "marketplace"
+        pending.discard("marketplace")
+        steps = ["Review sample USD prices and arrange the pickup location.",
+                 "Configure OWNER_ID with the owner's numeric Telegram user ID.",
+                 "Test /fruits, buyer confirmation, cancellation and owner-only /orders in private chats.",
+                 "This mode collects cash at pickup only. It never issues an invoice."]
+    if plan["ui_language"] not in {"language of request", "english", "en"}:
+        pending.add("localize interface to " + plan["ui_language"])
+    if plan["premium_owner"] in {"yes", "true"}:
+        pending.add("verify custom emoji eligibility and configure IDs")
+    if mode != "starter" and plan["formatting"] != "classic":
+        pending.add("adapt rich output and verify fallback")
+    return {"mode": mode, "steps": steps, "needs_implementation": sorted(pending)}
+
+
 def render_brief(plan: dict) -> str:
     assumptions = "\n".join(f"- {item}" for item in plan["assumptions"]) or "- None recorded."
     questions = "\n".join(f"- {item}" for item in plan["questions"]) or "- None."
     decision = plan["database_decision"]
+    profile = plan["project"]
+    steps = "\n".join(f"- {item}" for item in profile["steps"])
+    pending = "\n".join(f"- {item}" for item in profile["needs_implementation"]) or "- Check additional requirements against the request."
     return f"""# Bot build brief
 
 This project was initialized from `{plan['template_path']}` for the request below.
@@ -66,9 +94,15 @@ Upgrade trigger: {decision['upgrade']}
 
 {questions}
 
-## Template scope
+## Generated workflow · {profile['mode']}
 
-This generator copies a tested starter and records the requested product behavior here. It does not automatically implement every feature named in the request. Review this brief, adapt the handlers and data model, then run the starter's documented tests before deployment. Features that require a different template or an unimplemented provider must be resolved before production use.
+{steps}
+
+## Work to review before launch
+
+{pending}
+
+Compare the implementation with the original request, including the UI language and formatting. Follow README.md for setup and tests. Generation alone does not verify any live credentials, deployment, or product behavior.
 """
 
 
@@ -102,7 +136,13 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
         copy_files(target, sources(plan["template_path"]))
     except (OSError, ValueError) as exc:
         return plan, [f"Cannot copy starter. {exc}"]
-    if "marketplace" in plan["features"] and plan["template_path"] == "templates/python":
+    plan["project"] = project_profile(plan)
+    if plan["project"]["mode"] == "marketplace" and plan["template_path"] == "templates/typescript-cloudflare":
+        config = target / "wrangler.jsonc"
+        worker = json.loads(config.read_text(encoding="utf-8"))
+        worker["vars"]["BOT_MODE"] = "marketplace"
+        config.write_text(json.dumps(worker, indent=2) + "\n", encoding="utf-8")
+    elif plan["project"]["mode"] == "marketplace":
         env_example = target / ".env.example"
         env_text = env_example.read_text(encoding="utf-8")
         env_example.write_text(env_text.replace("BOT_MODE=demo", "BOT_MODE=marketplace"), encoding="utf-8")

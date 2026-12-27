@@ -11,6 +11,10 @@ A webhook-only starter for light, event-driven Telegram Bot API bots. This templ
 
 ## Local setup
 
+For a fruit pickup shop set `BOT_MODE` to `marketplace` in `wrangler.jsonc`. Set `OWNER_ID` in local `.dev.vars` and run `npx wrangler secret put OWNER_ID` for deployment. Supply the owner's numeric Telegram user ID. A missing or invalid owner stops the shop from starting. Apply all three migrations. Review the sample USD prices in `migrations/0003_pickup_orders.sql` before the first migration. Use a new numbered migration for later catalog changes.
+
+In a private chat use `/fruits`, select a product, check the current amount and confirm or cancel. The owner can use `/orders` to see the oldest ten confirmed orders, mark them ready and notify the buyers. Each order is for one unit. Arrange the pickup location with customers separately. This mode accepts cash at pickup and disables the demo commands and online checkout. D1 records the state change before notifying the buyer. A failed notification needs manual follow-up.
+
 ```sh
 npm ci
 npm run db:create
