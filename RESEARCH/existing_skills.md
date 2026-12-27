@@ -1,27 +1,51 @@
 # Existing skill review
 
-Reviewed **2026-12-27**.
+Checked **2026-12-27** against both GitHub default branches. The review used the complete file trees, license texts, README files and selected source files at the following revisions. Commit dates use UTC. A listed starter directory does not imply CI success or support for every feature.
 
-## `serejaris/telegram-skills`
+- **sazindux** — [83158d8, November 11, 2026](https://github.com/sazindux/Telegram-bot-API-agent-skill/commit/83158d89a133291c768d3ff262212235b914fdbb). The [audit](https://github.com/sazindux/Telegram-bot-API-agent-skill/blob/83158d89a133291c768d3ff262212235b914fdbb/scripts/coverage_audit.py) checks fixed counts for 10.4. The [examples](https://github.com/sazindux/Telegram-bot-API-agent-skill/tree/83158d89a133291c768d3ff262212235b914fdbb/examples) include a Telethon client. The tree has no separate Pyrogram or Kurigram starter.
+- **serejaris** — [bd9135c, December 22, 2026](https://github.com/serejaris/telegram-skills/commit/bd9135c57fe6d1e7130375eb1f453af188dfd1bc). Its 16 skill folders include a [Stars ledger](https://github.com/serejaris/telegram-skills/blob/bd9135c57fe6d1e7130375eb1f453af188dfd1bc/skills/tg-stars-payments/scripts/stars_ledger.py) with payment reconciliation and fulfillment leases. Its [rich UI helper](https://github.com/serejaris/telegram-skills/blob/bd9135c57fe6d1e7130375eb1f453af188dfd1bc/skills/tg-rich-messages/scripts/rich_ui.py) deliberately targets a subset of blocks, while its guidance covers 10.5.
 
-MIT. Strong modular extraction of rich-message behavior, streaming, widgets, Stars, raw API fallback, and per-job loading. It tracks Bot API changes through 10.5 and is the best reference for decomposing rich-message guidance. Gaps for this project are the missing end-to-end multi-language generator, limited deployment templates and CI, incomplete user-account coverage, and Mini Apps in its scope. We reuse the decomposition pattern and credit the source. We do not copy files wholesale.
+## Summary
 
-## `bisnuray/telegram-craft`
+There is no single winner across all dimensions. `sazindux/Telegram-bot-API-agent-skill` has the strongest single-repository Bot API and MTProto reference claim, helper utilities, and multiple skill editions. Its README says it is verified through Bot API 10.4 on November 11, 2026. `serejaris/telegram-skills` has the strongest task-specific guidance for rich messages, streaming, widgets, polls, Stars, and operational behavior, and its README covers Bot API 10.5 changes dated November 22, 2026. This repository is broader in language starter breadth and includes a request planner and explicit storage/hosting decisions, but its template coverage is uneven and several entries are starter scaffolds rather than feature-complete generated bots. It cannot honestly claim overall superiority.
 
-MIT. Strongest architecture reference. It includes `ARCHITECTURE.md`, API coverage, live-test planning, references, scripts, tests, evals, quality gates, security checks, and verification levels. Its snapshot predates the current 10.5 research, and it does not provide a complete Go/Rust/Java/Kotlin/C#/PHP/Ruby template set. Mini Apps are in scope there, while they are v2 here. We adopt the lazy references, refresh scripts, quality gates, and honest verification levels.
+## Dimension-by-dimension comparison
 
-## `sazindux/Telegram-bot-API-agent-skill`
+| Dimension | sazindux/Telegram-bot-API-agent-skill | serejaris/telegram-skills | This repository as of 2026-12-27 |
+|---|---|---|---|
+| Primary purpose | Broad agent skill/reference covering Bot API, Mini Apps, widgets, Telegram Serverless, and MTProto | A set of focused Agent Skills organized by Telegram feature/job | Plain-language bot request planning plus language starters, hosting and storage routing |
+| Bot API freshness | README states Bot API 10.4, verified 2026-11-11 | README documents Bot API 10.5, including changes dated 2026-11-22 | Research snapshot and generated matrix record Bot API 10.5 as of 2026-12-27 |
+| Method/type coverage | Claims 186/186 methods and 402/402 types for 10.4, with coverage audit and verification log | Feature-specific references with limits and payloads; README does not claim an exhaustive method/type catalog | The [generated inventory](bot_api_coverage.md) cross-checks 194 methods and 426 types against the 10.5 HTML specification. It also covers 30 Update fields. Historical version gaps are tagged individually. |
+| Rich messages and streaming | Documents rich messages and drafts, block limits, buttons and ephemeral messages | Particularly strong, dedicated rich-message and Markdown-to-rich skills, streaming, polls, widgets and detailed feature workflows | Rich-message reference and Python/TypeScript/Telegram Serverless examples exist. Coverage across all templates is not established |
+| Client API / MTProto | Deep protocol, session, updates, transport and ID reference for Layer 225 | MTProto appears in selected poll, sticker and video-note workflows | The [Telethon starter](../templates/python-client/) handles the owner?s outgoing messages. TDLib remains a research route. |
+| Language and runnable examples | README lists Cloudflare grammY, aiogram, Telethon and Pyrogram/Kurigram examples | Bot API examples use raw HTTP, with selected user-account workflows | Eleven Bot API starters cover C++, C#, Go, Java, Kotlin, PHP, Python, Ruby, Rust, Telegram Serverless JavaScript, and TypeScript/Cloudflare. The separate Telethon client brings the total to twelve directories. Each has a CI workflow. Feature depth varies across starters. |
+| Hosting and storage decisions | Includes a decision guide for Bot API, local Bot API server, Telegram Serverless, MTProto and TDLib | Includes Bot API operational guidance including polling/webhook, retries and local server | Adds a planner and a dedicated database decision reference for SQLite, PostgreSQL, serverless SQL/KV and managed providers. It gives more explicit storage selection guidance, though only some provider adapters are implemented |
+| Verification and automation | Advertises coverage audit, deterministic scripts, source list, verification log, CI checks and optional live smoke test | Advertises dependency-free helpers with tests and date-checked skill payloads; supports focused skill installation | Has generated API matrix scripts, planner/evals, secret checks, and CI workflows covering all listed starter families. Workflow presence is not evidence of the latest hosted run passing. Local suites do not establish live Telegram, deployed webhook, remote database, or payment fulfillment behavior |
+| Installation and packaging | Multi-file router, condensed custom skill and a single-file edition | Install all or individual skills with `npx skills add`, plus Claude marketplace | Repository contains a central `SKILL.md`, references, planner and templates. Cross-agent installation and ease of use are less polished than the competitors' documented install flows |
+| Explicit v1 boundary | Includes Mini Apps in its stated scope | Includes Mini App launch and UI skills | Mini Apps are intentionally deferred to v2 |
+| License | MIT, shown by the GitHub repository and LICENSE page | MIT; LICENSE file names the license and copyright holder | GPLv3 in the repository LICENSE. MIT-licensed source can be reused if MIT notice and license text are retained for copied or substantial portions. No competitor files are copied wholesale here; the review records ideas and source attribution |
 
-Useful for an exhaustive generated method/type matrix and an explicit decision matrix for hosted API, local Bot API, serverless, MTProto, and TDLib. The currentness and license require verification before any code reuse. We use the idea of a generated matrix, not copied prose.
+## Review of sazindux/Telegram-bot-API-agent-skill
 
-## `sickn33/agentic-awesome-skills`
+The GitHub README presents a substantial reference project with a short progressive-disclosure router, a custom-skill edition and a single-file edition. Its claimed Bot API 10.4 method/type audit, MTProto Layer 225 reference, MarkdownV2 and UTF-16 helpers, decision guide, source list, verification log, runnable examples and CI are meaningful strengths. Its own verification date is November 11, 2026, and the stated Bot API snapshot is 10.4. Since the README for `serejaris/telegram-skills` records Bot API 10.5 changes on November 22, 2026, the sazindux snapshot is behind the latest snapshot described by the two repositories at the review date. That does not invalidate its 10.4 coverage claim, but those newer changes need a follow-up audit. The repository's GitHub page identifies MIT and links its LICENSE. The repository README states MIT and its LICENSE page shows the MIT terms. No files were copied into this repository.
 
-The Telegram bot builder is a concise, attributed Apache-2.0-derived instruction set. It gives good starter patterns for Telegraf, grammY, Python frameworks, keyboards, Stars, deployment, and basic security. It lacks current version evidence, rich blocks, ephemeral messages, button styles, generated coverage, client API depth, and CI/evals.
+## Review of serejaris/telegram-skills
 
-## AITMPL enterprise communication builder
+The GitHub README describes focused, separately installable skills for rich messages, conversion from Markdown, streaming, polls, digests, widgets, stickers, video notes, Mini Apps, Stars and bot operations. Its task-level guidance, explicit payload/limit focus and current 10.5 notes are its strongest contributions. The repository is a skills/reference collection with raw HTTP examples and selected MTProto use cases; it does not present itself as a general multi-language project generator with broad deployable starter coverage. Its README calls out Bot API 10.5 changes from November 22, 2026. Its rich-message skill has version-aware reference material. GitHub labels it MIT and its LICENSE page shows MIT terms. This is compatible with reuse when the MIT notice and license are preserved for copied or substantial material. No files are copied wholesale here.
 
-This catalog entry mirrors the same high-level builder family and organizes references better than one large prompt. It remains generic, has no current API date, no MTProto decision path, and no testable matrix or update workflow.
+## What this repository does better, and where it does not
 
-## Additional references
+Choose this project for multi-language scaffolding, hosting and database selection. The eleven Bot API templates and one client template vary in depth. Some language starters demonstrate only a small set of commands. The generated inventory cross-checks current identifiers, while the library matrix still relies on release claims and explicit uncertainty. Live Telegram behavior requires separate verification. Choose `serejaris/telegram-skills` for focused rich-message, streaming, payment reconciliation and Mini App workflows. Choose `sazindux/Telegram-bot-API-agent-skill` for its MTProto protocol references and alternate packaging, while checking later Bot API changes against Telegram's changelog.
 
-`nyxandro/telegram-bot-development-skill` is useful for official-doc fetches and installed-library support detection. `hec-ovi/telegram-bot-skill` demonstrates native Node fetch and deterministic auth patterns. Both are references only and do not replace the multi-language architecture here.
+## Sources and verification method
+
+Accessed **2026-12-27**. Sources are the repositories' own GitHub pages, default-branch README pages and LICENSE pages:
+
+- sazindux repository: https://github.com/sazindux/Telegram-bot-API-agent-skill/
+- sazindux README: https://github.com/sazindux/Telegram-bot-API-agent-skill/blob/main/README.md
+- sazindux LICENSE: https://github.com/sazindux/Telegram-bot-API-agent-skill/blob/main/LICENSE
+- serejaris repository: https://github.com/serejaris/telegram-skills/
+- serejaris README: https://github.com/serejaris/telegram-skills/blob/main/README.md
+- serejaris LICENSE: https://github.com/serejaris/telegram-skills/blob/main/LICENSE
+
+Method: read the two GitHub repository root pages for current public tree and repository license labels, opened each default-branch README for stated scope, coverage, API snapshot, install flow and verification claims, and opened both linked LICENSE files to check license text. Compared those claims with this working tree's README, architecture, generated research file names, template directories and GitHub workflow definitions. This is a dated snapshot, not a claim that these upstream default branches will remain unchanged.
