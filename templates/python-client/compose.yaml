@@ -1,0 +1,12 @@
+services:
+  client:
+    build: .
+    env_file: .env
+    stdin_open: true
+    tty: true
+    environment:
+      TELEGRAM_SESSION_PATH: /data/telegram-client
+      DATABASE_PATH: /data/client.sqlite3
+    volumes:
+      - ./data:/data
+    restart: "no"
