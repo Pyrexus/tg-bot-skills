@@ -54,6 +54,7 @@ export function createBot(env: Env): Bot {
   });
 
   bot.command("buy", async (ctx) => {
+    if (env.ENABLE_DEMO_STARS !== "yes") return ctx.reply("Payments are disabled.");
     await ctx.replyWithInvoice(
       "Demo digital item",
       "A payment flow example. No product is delivered by this starter.",
@@ -65,13 +66,13 @@ export function createBot(env: Env): Bot {
   });
 
   bot.on("pre_checkout_query", async (ctx) => {
-    const valid = validateDemoPreCheckout(ctx.preCheckoutQuery);
+    const valid = env.ENABLE_DEMO_STARS === "yes" && validateDemoPreCheckout(ctx.preCheckoutQuery);
     await ctx.answerPreCheckoutQuery(valid, valid ? undefined : "This invoice is invalid or expired.");
   });
 
   bot.on("message:successful_payment", async (ctx) => {
     const payment = ctx.message.successful_payment;
-    if (!validateDemoSuccessfulPayment(payment)) {
+    if (!payment.telegram_payment_charge_id?.trim() || !validateDemoSuccessfulPayment(payment)) {
       await ctx.reply("The payment receipt did not match the configured demo product.");
       return;
     }

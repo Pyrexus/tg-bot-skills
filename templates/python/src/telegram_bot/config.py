@@ -14,6 +14,7 @@ class Settings:
     log_level: str = "INFO"
     bot_mode: str = "demo"
     owner_id: int | None = None
+    demo_stars: bool = False
     ollama_model: str = ""
     ollama_url: str = "http://127.0.0.1:11434"
 
@@ -50,6 +51,7 @@ class Settings:
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
             bot_mode=bot_mode,
             owner_id=owner_id,
+            demo_stars=os.getenv("ENABLE_DEMO_STARS") == "yes",
             ollama_model=model,
             ollama_url=url,
         )

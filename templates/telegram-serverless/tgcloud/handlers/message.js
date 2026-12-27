@@ -4,7 +4,7 @@ import { quizMessage } from "../lib/quiz.js";
 import { sql } from "sdk/db";
 import { buildMessageReply, validateRichMessage } from "../lib/messages.js";
 import { counters, starPayments } from "../schema.js";
-import { DEMO_INVOICE_PAYLOAD, DEMO_STARS_PRICE, paymentLedgerEntry } from "../lib/payments.js";
+import { DEMO_INVOICE_PAYLOAD, DEMO_STARS_PRICE, ENABLE_DEMO_STARS, paymentLedgerEntry } from "../lib/payments.js";
 import { getCatalog, readConversationStep, saveConversationStep } from "../lib/storage.js";
 import { sendDemoDraftStream } from "../lib/streaming.js";
 
@@ -54,7 +54,7 @@ export default async function (message) {
     return;
   }
 
-  if (message.text?.trim().match(/^\/buy(?:@[a-z0-9_]+)?(?:\s|$)/i)) {
+  if (ENABLE_DEMO_STARS && message.text?.trim().match(/^\/buy(?:@[a-z0-9_]+)?(?:\s|$)/i)) {
     await api.sendInvoice({
       chat_id: message.chat.id,
       title: "Demo digital item",

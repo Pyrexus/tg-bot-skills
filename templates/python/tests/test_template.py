@@ -268,7 +268,7 @@ def test_pre_checkout_accepts_only_expected_stars_invoice(tmp_path: Path) -> Non
     database.initialize()
     dispatch_update(client, database, {"pre_checkout_query": {
         "id": "checkout-1", "invoice_payload": "demo-digital-item-v1", "currency": "XTR", "total_amount": 100,
-    }})
+    }}, demo_stars=True)
     client.answer_pre_checkout_query.assert_called_once_with("checkout-1", True, None)
 
 
@@ -278,8 +278,20 @@ def test_pre_checkout_rejects_tampered_amount(tmp_path: Path) -> None:
     database.initialize()
     dispatch_update(client, database, {"pre_checkout_query": {
         "id": "checkout-2", "invoice_payload": "demo-digital-item-v1", "currency": "XTR", "total_amount": 1,
-    }})
+    }}, demo_stars=True)
     client.answer_pre_checkout_query.assert_called_once_with("checkout-2", False, "This invoice is no longer valid.")
+
+
+def test_invoice_and_checkout_require_explicit_opt_in():
+    client, database = Mock(), Mock()
+    dispatch_update(client, database, private_message(7, "/buy"))
+    client.send_stars_invoice.assert_not_called()
+    dispatch_update(client, database, {"pre_checkout_query": {
+        "id": "x", "invoice_payload": "demo-digital-item-v1", "currency": "XTR", "total_amount": 100,
+    }})
+    assert client.answer_pre_checkout_query.call_args.args[1] is False
+    dispatch_update(client, database, private_message(7, "/buy"), demo_stars=True)
+    client.send_stars_invoice.assert_called_once()
 
 
 def test_stars_success_is_persisted_once(tmp_path: Path) -> None:

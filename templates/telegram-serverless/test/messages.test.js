@@ -9,7 +9,7 @@ import {
   validateRichMessage,
 } from "../tgcloud/lib/messages.js";
 import { getCatalog, readConversationStep, saveConversationStep } from "../tgcloud/lib/storage.js";
-import { DEMO_INVOICE_PAYLOAD, DEMO_STARS_PRICE, paymentLedgerEntry, validateDemoPreCheckout } from "../tgcloud/lib/payments.js";
+import { DEMO_INVOICE_PAYLOAD, DEMO_STARS_PRICE, ENABLE_DEMO_STARS, paymentLedgerEntry, validateDemoPreCheckout } from "../tgcloud/lib/payments.js";
 import { sendDemoDraftStream } from "../tgcloud/lib/streaming.js";
 
 test("/start returns welcome text and an inline callback keyboard", () => {
@@ -176,6 +176,7 @@ test("successful Stars payment is recorded only after exact receipt validation",
 });
 
 test("payment handler files document an idempotent durable ledger and prompt checkout answer", async () => {
+  assert.equal(ENABLE_DEMO_STARS, false);
   const message = await readFile(new URL("../tgcloud/handlers/message.js", import.meta.url), "utf8");
   const checkout = await readFile(new URL("../tgcloud/handlers/pre_checkout_query.js", import.meta.url), "utf8");
   const schema = await readFile(new URL("../tgcloud/schema.js", import.meta.url), "utf8");

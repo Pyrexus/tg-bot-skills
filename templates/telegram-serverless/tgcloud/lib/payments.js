@@ -1,3 +1,4 @@
+export const ENABLE_DEMO_STARS = false;
 export const DEMO_INVOICE_PAYLOAD = "demo-digital-item-v1";
 export const DEMO_STARS_PRICE = 25;
 

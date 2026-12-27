@@ -63,6 +63,8 @@ KV/cache keys are limited to 128 characters, JSON values to 64 KB, and TTL to 30
 
 ## Demo Stars payment
 
+**Invoices are disabled by default.** The Stars example can charge real funds without delivering a product. Keep `ENABLE_DEMO_STARS` set to `false` in `tgcloud/lib/payments.js`. Only enable it for controlled testing in a suitable test environment.
+
 `/buy` creates a Telegram Stars (`XTR`) invoice for a fictional digital item. The `pre_checkout_query` handler accepts only the configured invoice payload, currency, and exact amount, and answers promptly. A successful payment receipt is validated and written to the SQL ledger with Telegram's charge ID as the unique key, making duplicate delivery idempotent.
 
 This is a payment-flow example only. It does not deliver a product, issue refunds, or implement a real store. Digital goods sold in Telegram must use Stars. For physical goods, use a supported external payment provider and implement its shipping, tax, refund, and reconciliation requirements. Never treat a callback or client-provided amount as proof of payment. Keep the pre-checkout path fast and verify every receipt before fulfillment.

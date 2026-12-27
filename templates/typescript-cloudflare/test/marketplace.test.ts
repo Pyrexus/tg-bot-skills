@@ -81,12 +81,12 @@ describe("cash pickup shop", () => {
     expect((await update(7, "/orders")).reply).toHaveBeenCalledWith("Owner access is required.");
   });
 
-  it("requires a valid owner and isolates /buy from the demo invoice", async () => {
+  it.each(["marketplace", "demo"] as const)("leaves invoices disabled in %s mode", async (mode) => {
     const env = { BOT_DB: db, BOT_MODE: "marketplace" as const, BOT_TOKEN: "test", TELEGRAM_WEBHOOK_SECRET: "test" };
     for (const OWNER_ID of [undefined, "0", "-1", "2.2", "bad"]) {
       expect(() => createBot({ ...env, OWNER_ID })).toThrow("OWNER_ID");
     }
-    const bot = createBot({ ...env, OWNER_ID: "99" });
+    const bot = createBot({ ...env, BOT_MODE: mode, OWNER_ID: "99" });
     bot.botInfo = { id: 88, is_bot: true, first_name: "Test", username: "test_bot" } as typeof bot.botInfo;
     const calls: string[] = [];
     bot.api.config.use(async (_prev, method) => {

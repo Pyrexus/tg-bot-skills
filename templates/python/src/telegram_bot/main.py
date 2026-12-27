@@ -46,7 +46,8 @@ def run() -> None:
         for update in updates:
             offset = int(update["update_id"]) + 1
             try:
-                dispatch_update(client, database, update, mode=settings.bot_mode, owner_id=settings.owner_id)
+                dispatch_update(client, database, update, mode=settings.bot_mode,
+                                owner_id=settings.owner_id, demo_stars=settings.demo_stars)
             except Exception as exc:
                 logger.error("Update %s failed (%s)", update.get("update_id"), type(exc).__name__)
     logger.info("bot stopped")

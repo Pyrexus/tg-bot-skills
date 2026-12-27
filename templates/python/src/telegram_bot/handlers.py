@@ -19,7 +19,15 @@ def matches_demo_invoice(invoice: dict[str, Any]) -> bool:
     )
 
 
-def dispatch_update(client: BotClient, database: Database, update: dict[str, Any], *, mode: str = "demo", owner_id: int | None = None) -> None:
+def dispatch_update(client: BotClient, database: Database, update: dict[str, Any], *, mode: str = "demo",
+                    owner_id: int | None = None, demo_stars: bool = False) -> None:
+    pre_checkout = update.get("pre_checkout_query")
+    if pre_checkout:
+        valid = mode == "demo" and demo_stars and matches_demo_invoice(pre_checkout)
+        client.answer_pre_checkout_query(
+            str(pre_checkout["id"]), valid, None if valid else "This invoice is no longer valid.",
+        )
+        return
     if mode == "moderation":
         from .moderation import moderate
         moderate(client, database, update)
@@ -29,15 +37,6 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
             raise RuntimeError("OWNER_ID is required in marketplace mode")
         from .marketplace import dispatch_marketplace_update
         dispatch_marketplace_update(client, database, update, owner_id)
-        return
-    pre_checkout = update.get("pre_checkout_query")
-    if pre_checkout:
-        valid = matches_demo_invoice(pre_checkout)
-        client.answer_pre_checkout_query(
-            str(pre_checkout["id"]),
-            valid,
-            None if valid else "This invoice is no longer valid.",
-        )
         return
 
     callback = update.get("callback_query")
@@ -87,7 +86,7 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
         )
     elif text == "/menu":
         client.send_reply_keyboard(chat_id, "Choose an option.", [["Catalog", "Help"], ["Hide keyboard"]])
-    elif text == "/buy":
+    elif text == "/buy" and demo_stars:
         client.send_stars_invoice(
             chat_id,
             STARS_INVOICE_PAYLOAD,
@@ -129,6 +128,6 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
     elif text == "Hide keyboard":
         client.send_message(chat_id, "Keyboard closed.", {"remove_keyboard": True})
     elif text == "Help":
-        client.send_message(chat_id, "Use /start, /menu, /rich, /stream, or /buy for the Stars demo invoice.")
+        client.send_message(chat_id, "Use /start, /menu, /rich or /stream.")
     elif text:
         client.send_message(chat_id, f"You said: <code>{escape(text)}</code>")

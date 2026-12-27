@@ -4,6 +4,8 @@ This starter uses the official HTTPS Bot API directly. That keeps newer methods 
 
 ## Included
 
+**Invoices are disabled by default.** The optional Stars demo can charge real funds without delivering a product. Keep `ENABLE_DEMO_STARS=no`. Only set it to `yes` in demo mode in a controlled Telegram test environment.
+
 - Long polling with duplicate-update protection
 - `/start` and text-message handlers
 - Inline and reply keyboard examples with callback-query acknowledgement and callback-linked ephemeral responses

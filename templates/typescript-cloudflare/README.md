@@ -4,6 +4,8 @@ A webhook-only starter for light, event-driven Telegram Bot API bots. This templ
 
 ## Requirements
 
+**Invoices are disabled by default.** The Stars example can charge real funds without delivering a product. Keep `ENABLE_DEMO_STARS` set to `"no"` in `wrangler.jsonc`. Only use `"yes"` in demo mode in a controlled Telegram test environment.
+
 - Node.js 24 or newer
 - npm
 - A Cloudflare account
