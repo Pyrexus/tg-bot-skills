@@ -1,5 +1,7 @@
 import unittest
+from dataclasses import asdict
 
+from scripts.check_plan import validate_plan
 from scripts.plan_bot import Answers, build_plan
 
 
@@ -157,6 +159,66 @@ class PlannerTests(unittest.TestCase):
     def test_unsupported_language_is_blocked(self):
         plan = build_plan("Build a simple bot", Answers(hosting="VPS", language="elixir"))
         self.assertTrue(any("No maintained Bot API template route" in item for item in plan.blockers))
+
+    def test_booking_and_deposit_are_not_mistaken_for_background_scheduling(self):
+        plan = build_plan(
+            "Build a bilingual repair appointment bot that books slots and takes a deposit",
+            Answers(hosting="VPS", ui_language="English and Hindi", payments="Stripe"),
+        )
+        self.assertIn("booking", plan.features)
+        self.assertIn("payments", plan.features)
+        self.assertIn("localized_ui", plan.features)
+        self.assertNotIn("scheduled_jobs", plan.features)
+        self.assertEqual(plan.storage, "sqlite")
+        self.assertIn("availability_checked_at_confirmation", plan.validation_requirements)
+        self.assertIn("overlapping_bookings_prevented_transactionally", plan.validation_requirements)
+        self.assertIn("payment_payloads_server_verified", plan.validation_requirements)
+        self.assertIn("references/booking.md", plan.references)
+        self.assertFalse(plan.blockers)
+        self.assertEqual(validate_plan(asdict(plan)), [])
+
+    def test_explicit_language_pair_is_inferred_for_the_locale_checklist(self):
+        plan = build_plan(
+            "Build a repair appointment bot in English and Hindi with a deposit",
+            Answers(hosting="VPS", payments="Stripe"),
+        )
+        self.assertIn("localized_ui", plan.features)
+        self.assertEqual(plan.ui_language, "english, hindi")
+        self.assertFalse(any("Which locales" in question for question in plan.questions))
+
+        vague = build_plan("Build a bilingual appointment bot", Answers(hosting="VPS"))
+        self.assertTrue(any("Which locales" in question for question in vague.questions))
+
+    def test_booking_on_cloudflare_selects_durable_sql_and_required_checks(self):
+        plan = build_plan("Let people book appointments", Answers(hosting="Cloudflare Workers"))
+        self.assertEqual(plan.runtime, "event_driven")
+        self.assertEqual(plan.storage, "d1")
+        self.assertIn("booking_state_persisted", plan.validation_requirements)
+        self.assertFalse(plan.blockers)
+
+    def test_bounded_scheduled_work_can_use_native_serverless_hosts(self):
+        cloudflare = build_plan("Send a daily reminder", Answers(hosting="Cloudflare Workers"))
+        self.assertIn("scheduled_jobs", cloudflare.features)
+        self.assertEqual(cloudflare.runtime, "event_driven")
+        self.assertEqual(cloudflare.deploy_target, "cloudflare_workers")
+        self.assertIn("scheduled_work_idempotent", cloudflare.validation_requirements)
+        self.assertFalse(cloudflare.blockers)
+
+        telegram = build_plan(
+            "Run a scheduled reminder on Telegram Serverless",
+            Answers(hosting="Telegram Serverless", language="JavaScript"),
+        )
+        self.assertEqual(telegram.deploy_target, "telegram_serverless")
+        self.assertEqual(telegram.runtime, "event_driven")
+        self.assertIn("missed_run_policy_defined", telegram.validation_requirements)
+        self.assertFalse(telegram.blockers)
+
+    def test_stars_are_blocked_for_explicit_real_world_deposits(self):
+        plan = build_plan(
+            "Book an in-person repair and pay the deposit with Telegram Stars",
+            Answers(hosting="VPS", payments="Telegram Stars"),
+        )
+        self.assertTrue(any("real-world" in blocker for blocker in plan.blockers))
 
 
 if __name__ == "__main__":

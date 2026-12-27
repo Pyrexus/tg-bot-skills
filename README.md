@@ -10,8 +10,15 @@ The project copier creates a new folder from a starter and writes `BOT_SPEC.md` 
 
 ## Start here
 
-- [`HANDOFF.md`](HANDOFF.md) gives the exact first step for Phase 2.
+- [`HANDOFF.md`](HANDOFF.md) summarizes checked behavior, test results, and remaining release work.
 - [`ARCHITECTURE.md`](ARCHITECTURE.md) defines the decision engine and lazy-loading layout.
+- [`references/feature-index.json`](references/feature-index.json) maps bot features to references, templates, and scripts. Search it with `python scripts/lookup.py "media album"`.
+- [`references/onboarding.md`](references/onboarding.md) gives a beginner setup checklist and token/session safety guidance.
+- [`references/media.md`](references/media.md) routes plain-language media requests and records current Bot API transport limits.
+- [`RESEARCH/hosting.md`](RESEARCH/hosting.md) documents Cloudflare Cron Triggers and Telegram Serverless background tasks, including their timing and missed-run limits.
+- [`references/bot-playbooks.md`](references/bot-playbooks.md) covers shops, AI, games/RPGs, moderation, file transfer, and button-driven bots.
+- [`references/booking.md`](references/booking.md) covers durable appointment reservations, slot concurrency, deposits, timezones, and the tests needed before claiming a booking flow works.
+- [`references/ai-providers.md`](references/ai-providers.md) records AI provider boundaries and tested versus experimental routes.
 - [`references/database-selection.md`](references/database-selection.md) explains database choices, provider fit, migrations, backups, portability, and upgrade triggers.
 - [`templates/README.md`](templates/README.md) lists every runnable route, its language/runtime, API approach, and storage example.
 - [`ROADMAP.md`](ROADMAP.md) lists ordered build tasks.
@@ -24,10 +31,30 @@ The project copier creates a new folder from a starter and writes `BOT_SPEC.md` 
 - [`scripts/run_evals.py`](scripts/run_evals.py) checks planner and hosting decisions plus starter-project safety and quality evidence.
 - [`scripts/generate_project.py`](scripts/generate_project.py) copies the selected starter into a new directory and records the plan and request as a build brief.
 - [`scripts/check_secrets.py`](scripts/check_secrets.py) scans repository text files for common hard-coded credentials.
+- [`scripts/check_api_version.py`](scripts/check_api_version.py) compares the official changelog with the checked-in Bot API version. A weekly GitHub Actions workflow runs this check.
 
 ## Install and use
 
-Install the repository as a skill by placing or linking this folder under your agent's skills directory, then invoke `telegram-bot-builder`. Codex users can use `$telegram-bot-builder` after installing the folder under `~/.codex/skills/telegram-bot-builder`. Other agents can load the root `SKILL.md` from their supported skill directory. This repository does not yet publish separate agent-specific packages.
+Install the plain skill into a new agent skills directory:
+
+```powershell
+python scripts/package_skill.py --install "$HOME/.codex/skills"
+```
+
+Claude Code users can install the same plain skill folder under `$HOME/.claude/skills`. The root `SKILL.md` remains the canonical plain-skill entry point.
+
+Build current self-contained plugin packages from the curated repository file list:
+
+```powershell
+python scripts/package_skill.py --codex-marketplace .\dist\codex-marketplace
+codex plugin marketplace add .\dist\codex-marketplace
+codex plugin add telegram-bot-builder@telegram-bot-builder
+
+python scripts/package_skill.py --claude-plugin .\dist\telegram-bot-builder-claude
+claude --plugin-dir .\dist\telegram-bot-builder-claude
+```
+
+The Codex marketplace and both plugin package structures are generated from the same file list, so references stay synchronized with the plain skill. Local package structure and resource lookup are tested. A real Codex or Claude Code plugin session still needs its respective CLI to verify host discovery.
 
 To copy a starter locally, use Python 3.12 or later and run:
 
@@ -40,11 +67,11 @@ Optional answers JSON uses the planner fields `hosting`, `api_type`, `language`,
 
 ## Research snapshot
 
-The snapshot was collected on **2026-12-27**. Telegram's official changelog lists Bot API **10.5**, released on **2026-11-22**. The generated inventory has **194 methods, 426 types, and 30 update fields**. Introduction dates are populated only where supported by changelog evidence. Remaining dates are explicitly unresolved. Library support evidence is separate and does not mean every method is implemented in each template.
+The snapshot was collected on **2026-12-27**. Telegram's official changelog lists Bot API **10.5**, released on **2026-11-22**. The generated inventory has **194 methods, 426 types, and 30 update fields**. Introduction dates are populated only where supported by changelog evidence. Remaining dates are explicitly unresolved. Library support evidence is separate and does not mean every method is implemented in each template. A weekly workflow flags a newer official version so maintainers can refresh and review the inventory.
 
 ## Scope
 
-V1 covers Bot API planning, one self-only Python client-account starter, rich and classic formatting guidance, inline/reply/rich-message buttons, ephemeral replies, storage decisions, and payment safety guidance. Twelve runtime/language starter paths have offline tests or CI definitions, although their feature depth varies. Three Bot API starters demonstrate Telegram Stars receipt validation and idempotent recording, but do not fulfill products, process refunds, or provide production commerce workflows. Generated-project feature implementation still requires the skill agent and must be checked before deployment. The skill refuses unsafe user-account automation and does not generate Mini Apps.
+V1 covers Bot API planning, one self-only Python client-account starter, rich and classic formatting guidance, inline/reply/rich-message buttons, media routing, booking requirements, storage decisions, and payment safety guidance. Twelve runtime/language starter paths have offline tests or CI definitions, although their feature depth varies. The planner recognizes appointment, multilingual UI, and deposit requirements, while no starter provides a complete booking or production deposit-payment implementation. Three Bot API starters demonstrate Telegram Stars receipt validation and idempotent recording, but do not fulfill products, process refunds, or provide production commerce workflows. Generated-project feature implementation still requires the skill agent and must be checked before deployment. The skill refuses unsafe user-account automation and does not generate Mini Apps.
 
 ## Current limits
 

@@ -97,11 +97,14 @@ class CapabilityCheckerTests(unittest.TestCase):
         self.assertFalse(plan_is_valid(worker.__dict__))
         self.assertFalse(plan_is_valid(serverless.__dict__))
 
-    def test_serverless_blocks_long_polling_and_scheduled_jobs(self):
+    def test_serverless_blocks_long_polling_but_allows_guarded_schedules(self):
         polling = build_plan("Build a long polling bot", Answers(hosting="Telegram Serverless", language="javascript"))
         scheduled = build_plan("Run scheduled jobs for a bot", Answers(hosting="Telegram Serverless", language="javascript"))
         self.assertFalse(plan_is_valid(polling.__dict__))
-        self.assertFalse(plan_is_valid(scheduled.__dict__))
+        self.assertTrue(plan_is_valid(scheduled.__dict__))
+        self.assertEqual(scheduled.runtime, "event_driven")
+        self.assertIn("scheduled_work_idempotent", scheduled.validation_requirements)
+        self.assertIn("missed_run_policy_defined", scheduled.validation_requirements)
 
     def test_feature_validation_requirements_cannot_be_omitted(self):
         payments = build_plan("Sell subscriptions and accept payments", Answers(hosting="vps"))

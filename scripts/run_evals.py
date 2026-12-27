@@ -48,6 +48,8 @@ def evaluate_case(case: dict) -> list[str]:
             actual = bool(plan.questions)
         elif key == "features_include":
             actual = wanted in plan.features
+        elif key == "features_exclude":
+            actual = wanted not in plan.features
         elif key == "capability_valid":
             actual = plan_is_valid(plan_data)
         elif key in plan_data:
@@ -55,7 +57,7 @@ def evaluate_case(case: dict) -> list[str]:
         else:
             errors.append(f"{case_id}: unsupported expectation {key!r}")
             continue
-        expected_value = True if key == "features_include" else wanted
+        expected_value = True if key in {"features_include", "features_exclude"} else wanted
         if actual != expected_value:
             errors.append(f"{case_id}: expected {key}={wanted!r}, received {actual!r}")
 

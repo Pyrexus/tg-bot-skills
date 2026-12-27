@@ -16,6 +16,12 @@ Bot API 10.4, released **November 9, 2026**, adds HTML widgets and widget query 
 - Webhook handlers must validate the secret token, return quickly, and enqueue heavy work outside the request where the target runtime requires it.
 - The local Bot API server is an optional deployment for large files, local paths, larger uploads, and expanded webhook settings.
 
+## Media transport limits
+
+For current method-specific details, check the [Bot API](https://core.telegram.org/bots/api) before each build. The cloud Bot API allows `getFile` downloads up to 20 MB. Multipart uploads allow photos up to 10 MB and other files up to 50 MB. Sending by URL allows photos up to 5 MB and other files up to 20 MB. Reusing a Telegram `file_id` has no file-size limit. A local Bot API server allows unlimited downloads and uploads up to 2000 MB, accepts local paths, and enables additional webhook settings. `sendMediaGroup` accepts 2–10 items. Audio and document album items must each be grouped with the same media type. `sendVideoNote` supports notes up to one minute and does not support URL-based sending.
+
+These limits apply to the methods and transport described by the current docs. They do not guarantee that a recipient client can display every media format or size. See [`references/media.md`](../references/media.md) for send-method inference and fallback choices.
+
 ## Rich messages and formatting
 
 Rich messages are structured blocks sent with `sendRichMessage`. Current limits are 32,768 UTF-8 characters, 500 blocks including nested items, 16 nesting levels, 50 media attachments, and 20 table columns. The documented block families include text, headings, lists, tables, quotations, collapsible sections, footnotes, formulas, media, and button rows. The builder must preserve a fallback path using HTML, MarkdownV2, or explicit `MessageEntity` objects. Generated code validates limits before sending and downgrades unsupported blocks per client/library capability.

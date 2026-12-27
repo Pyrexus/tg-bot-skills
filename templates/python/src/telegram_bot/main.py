@@ -12,11 +12,25 @@ from .db import Database
 from .handlers import dispatch_update
 
 
+def validate_bot_token(client: BotClient) -> dict[str, Any]:
+    try:
+        identity = client.call("getMe")
+    except TelegramApiError as exc:
+        if exc.error_code == 401:
+            raise SystemExit("Telegram rejected BOT_TOKEN. Check the value in .env or the host secret store, then restart.") from None
+        raise SystemExit(f"Telegram token check failed ({exc.error_code or 'network error'}). Check connectivity and BOT_TOKEN.") from None
+    if not isinstance(identity, dict) or type(identity.get("id")) is not int or not identity.get("is_bot"):
+        raise SystemExit("Telegram getMe returned an unexpected bot identity. Check BOT_TOKEN and API compatibility.")
+    return identity
+
+
 def run() -> None:
     settings = Settings.from_env()
     logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO), format="%(asctime)s %(levelname)s %(message)s")
     logger = logging.getLogger("telegram_bot")
     client = BotClient(settings.bot_token, settings.retry_attempts)
+    identity = validate_bot_token(client)
+    logger.info("Telegram token validated for @%s", identity.get("username", "bot"))
     if settings.bot_mode == "ai":
         from .ai import poll_ai
         asyncio.run(poll_ai(client, settings))

@@ -127,7 +127,9 @@ class EvalToolTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("9/9 eval cases passed", result.stdout)
+        self.assertRegex(result.stdout, r"\d+/\d+ eval cases passed")
+        self.assertIn("service-booking-with-deposit", result.stdout)
+        self.assertIn("native-scheduled-reminder", result.stdout)
 
     def test_unknown_answers_fail_with_clear_message(self):
         case = [{"id": "invalid-answer", "request": "small bot", "answers": {"typo": "value"}, "expected": {}}]

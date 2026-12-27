@@ -14,15 +14,24 @@ import sys
 from dataclasses import asdict, dataclass, field
 
 
-HEAVY_FEATURES = {"pdf", "media_processing", "scheduled_jobs", "long_polling", "mtproto_session", "queue_worker"}
+HEAVY_FEATURES = {"pdf", "media_processing", "long_polling", "mtproto_session", "queue_worker"}
 CLIENT_TERMS = ("user account", "user-account", "mtproto", "telethon", "gramjs", "dialogs", "client api", "personal account")
+UI_LANGUAGE_NAMES = (
+    "arabic", "bengali", "chinese", "english", "french", "german", "gujarati", "hindi",
+    "indonesian", "italian", "japanese", "korean", "marathi", "persian", "portuguese",
+    "russian", "spanish", "swahili", "tamil", "telugu", "thai", "turkish", "ukrainian",
+    "urdu", "vietnamese",
+)
 FEATURE_TERMS = {
     "pdf": ("pdf", "document generation"),
     "media_processing": ("process video", "process audio", "transcode", "transcoding", "image processing", "thumbnail generation", "media processing"),
-    "scheduled_jobs": ("schedule", "scheduled", "cron", "reminder", "daily", "weekly"),
+    # Keep customer appointments separate from recurring/background jobs.
+    "scheduled_jobs": ("scheduled job", "scheduled message", "scheduled post", "schedule a message", "schedule a post", "background schedule", "cron job", "cron", "recurring task", "recurring reminder", "reminder bot", "scheduled reminder", "daily reminder", "weekly reminder", "daily report", "weekly summary", "weekly message", "every day", "every week", "every morning"),
     "moderation": ("moderation", "moderate", "ban", "kick", "group admin", "anti-spam"),
     "marketplace": ("marketplace", "shop", "store", "sell", "buy", "catalog", "fruit"),
-    "payments": ("payment", "pay", "stars", "checkout", "subscription"),
+    "payments": ("payment", "pay", "stars", "checkout", "subscription", "deposit", "down payment", "prepayment"),
+    "booking": ("appointment", "booking", "book a slot", "reserve a time", "availability", "service reservation"),
+    "localized_ui": ("bilingual", "multilingual", "translations", "translation", "localization", "localized interface", "multiple languages"),
     "ai_chat": ("ai chat", "chatbot", "llm", "streaming", "openai", "assistant"),
     "rich_messages": ("rich text", "rich message", "rich block", "formatted", "table", "quotation"),
     "streaming": ("stream", "streaming", "draft response"),
@@ -364,6 +373,11 @@ def infer_answers(request: str, explicit: Answers) -> Answers:
         match = re.search(r"\b(telegram serverless (?:database|kv|cache)|tg database|cloudflare kv|cf kv|d1|supabase|neon|turso|libsql|postgres(?:ql| sql)?|sqlite3?|sql lite|mongo(?:db| db)?(?: atlas)?|mysql|mariadb|redis)\b", text)
         if match:
             inferred.database = match[1]
+    if not inferred.ui_language:
+        matches = [(text.find(language), language.title()) for language in UI_LANGUAGE_NAMES if re.search(r"(?<!\w)" + re.escape(language) + r"(?!\w)", text)]
+        distinct = sorted({position: language for position, language in matches if position >= 0}.items())
+        if len(distinct) > 1:
+            inferred.ui_language = ", ".join(language for _, language in distinct)
     if not inferred.payments:
         if re.search(r"\b(?:no|without|skip) (?:in[- ]bot |online )?payments?\b|\b(?:pay|cash) (?:at|on) pickup\b", text):
             inferred.payments = "no"
@@ -378,6 +392,12 @@ def infer_features(request: str) -> list[str]:
     for feature, terms in FEATURE_TERMS.items():
         if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?:s|es|ing|ed)?(?!\w)", text) for term in terms):
             found.append(feature)
+    mentioned_languages = sum(
+        bool(re.search(r"(?<!\w)" + re.escape(language) + r"(?!\w)", text))
+        for language in UI_LANGUAGE_NAMES
+    )
+    if mentioned_languages > 1 and "localized_ui" not in found:
+        found.append("localized_ui")
     if "rich_messages" not in found:
         found.append("rich_messages")
     return found
@@ -486,8 +506,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         blockers.append("Telegram Mini Apps are outside v1. Select a chat-based bot workflow.")
     if api_type == "client_api" and re.search(r"\b(?:mass[- ](?:add|invite|dm)|spam|scrape private|bulk unsolicited)\w*", text, re.I):
         blockers.append("Account abuse and private data scraping are unsupported. Limit automation to your own authorized data.")
-    if payment_answer in {"stars", "telegram stars"} and re.search(r"\b(?:fruits?|physical goods)\b", text, re.I):
-        blockers.append("The fruit pickup starter cannot charge Stars. Choose cash at pickup or integrate a physical-goods provider.")
+    if payment_answer in {"stars", "telegram stars"} and re.search(r"\b(?:fruits?|physical goods|repair|salon|clinic|in[- ]person|on[- ]site|real[- ]world service)\b", text, re.I):
+        blockers.append("Telegram Stars are for digital goods and services. A real-world good or service deposit needs a compatible external payment provider, verified server-side.")
     if runtime == "long_running" and no_vps and deploy_target in {"cloudflare_workers", "telegram_serverless"}:
         blockers.append("This request needs long-running or heavy work, but the selected no-VPS target cannot safely run it. Use a VPS/container or remove the heavy feature.")
     if api_type == "client_api" and deploy_target in {"cloudflare_workers", "telegram_serverless"}:
@@ -516,21 +536,29 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         questions.append("Does the bot owner have Telegram Premium? Recommended default: no custom emoji, with normal emoji fallbacks.")
     if "marketplace" in feature_set and answers.payments is None:
         questions.append("Should users pay inside the bot? Recommended default: ask your payment provider for physical goods. Stars are for digital goods sold in Telegram.")
-    if "marketplace" in feature_set and payment_answer and payment_answer not in {"stars", "telegram stars", "none"}:
-        assumptions.append("The selected external payment method must be verified and implemented according to the provider's API and Telegram's current rules for the goods being sold.")
-    if feature_set & {"marketplace", "moderation"} and answers.admin_features is None:
+    if "booking" in feature_set:
+        questions.append("What services, slot durations, opening hours, booking window, and business timezone should the bot use? The bot must recheck availability when confirming a slot.")
+    if "scheduled_jobs" in feature_set:
+        questions.append("What timezone should recurring work use, and how should missed runs be recovered? Recommended default: UTC scheduling with an idempotent database scan for overdue work.")
+    if "localized_ui" in feature_set and answers.ui_language is None:
+        questions.append("Which locales should the bot support? Recommended default: the request language plus the additional language you name.")
+    if "booking" in feature_set and "payments" in feature_set and answers.payments is None:
+        questions.append("Which payment provider, country, and currency should handle the deposit? A deposit for a real-world service needs a compatible external provider and server-side payment verification.")
+    if feature_set & {"marketplace", "booking"} and payment_answer and payment_answer not in {"stars", "telegram stars", "none"}:
+        assumptions.append("The selected external payment method must be verified and implemented according to the provider's API and Telegram's current rules for the requested goods or services.")
+    if feature_set & {"marketplace", "moderation", "booking"} and answers.admin_features is None:
         questions.append("What should admins be able to manage? Recommended default: basic owner-only controls.")
-    if answers.ui_language is None:
+    if answers.ui_language is None and "localized_ui" not in feature_set:
         questions.append("What language should the bot use? Recommended default: the language of your request.")
 
     formatting = normalize_formatting(answers.formatting)
-    stateful_features = feature_set & {"marketplace", "moderation", "payments", "quiz", "client_read_dialogs", "ai_chat"}
+    stateful_features = feature_set & {"marketplace", "moderation", "payments", "quiz", "booking", "client_read_dialogs", "ai_chat"}
     requested_storage = normalize_storage(answers.database)
     storage, database_decision = choose_database(deploy_target, bool(stateful_features), requested_storage)
     if database_decision.get("runtime_note"):
         blockers.append(str(database_decision["runtime_note"]))
-    if storage == "telegram_serverless_kv" and feature_set & {"marketplace", "payments", "quiz"}:
-        blockers.append("Use Telegram Serverless SQL for conditional quiz progress, orders or payment records. KV cannot replace these transactions.")
+    if storage == "telegram_serverless_kv" and feature_set & {"marketplace", "payments", "quiz", "booking"}:
+        blockers.append("Use Telegram Serverless SQL for conditional quiz progress, orders, payment records, or booking reservations. KV cannot replace these transactions.")
     if requested_storage is None and stateful_features:
         assumptions.append(f"Database choice: {database_decision['provider']}. {database_decision['why']}")
     if storage == "d1":
@@ -545,6 +573,10 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         library = choose_bot_library(language, deploy_target, feature_set)
     if "payments" in feature_set:
         assumptions.append("Payment type must match the goods and Telegram's rules. Stars are used for Telegram digital goods. Payment payloads must be verified server-side.")
+    if "booking" in feature_set:
+        assumptions.append("A booking is not confirmed until durable state and a transaction-safe availability check prevent overlapping reservations. Persist timezone-aware slot instants, not display strings.")
+    if "scheduled_jobs" in feature_set:
+        assumptions.append("Keep scheduled handlers bounded and idempotent, and define timezone, missed-run recovery, and duplicate-run behavior for the selected host.")
     if formatting == "classic":
         assumptions.append("Use classic formatting and escape all dynamic values.")
     elif "rich_messages" in feature_set:
@@ -571,10 +603,28 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         validation_requirements.extend(["dialog_scope_explicitly_authorized", "private_data_scraping_prohibited"])
     if "quiz" in feature_set:
         validation_requirements.append("quiz_state_persisted_or_expiry_defined")
+    if "booking" in feature_set:
+        validation_requirements.extend([
+            "booking_state_persisted",
+            "availability_checked_at_confirmation",
+            "overlapping_bookings_prevented_transactionally",
+            "business_timezone_defined",
+        ])
+    if "scheduled_jobs" in feature_set:
+        validation_requirements.extend([
+            "scheduled_handler_bounded",
+            "scheduled_work_idempotent",
+            "schedule_timezone_defined",
+            "missed_run_policy_defined",
+        ])
+    if "localized_ui" in feature_set:
+        validation_requirements.append("translation_catalog_tested_for_requested_locales")
 
     references = ["references/decision-engine.md", "references/safety-and-quality.md", "RESEARCH/official_telegram.md"]
     if "rich_messages" in feature_set:
         references.append("references/rich-messages.md")
+    if "booking" in feature_set:
+        references.append("references/booking.md")
     if api_type == "client_api":
         references.append("RESEARCH/client_api.md")
     if deploy_target in {"cloudflare_workers", "telegram_serverless"}:

@@ -36,6 +36,18 @@
     "expected": {"deploy_target": "telegram_serverless", "template_path": "templates/telegram-serverless", "capability_valid": true}
   },
   {
+    "id": "service-booking-with-deposit",
+    "request": "Build a bilingual repair appointment bot that books slots and takes a deposit",
+    "answers": {"hosting": "VPS", "payments": "Stripe", "ui_language": "English and Hindi"},
+    "expected": {"features_include": "booking", "features_exclude": "scheduled_jobs", "storage": "sqlite", "capability_valid": true}
+  },
+  {
+    "id": "native-scheduled-reminder",
+    "request": "Run a scheduled reminder on Telegram Serverless",
+    "answers": {"hosting": "Telegram Serverless", "language": "JavaScript"},
+    "expected": {"features_include": "scheduled_jobs", "runtime": "event_driven", "deploy_target": "telegram_serverless", "capability_valid": true}
+  },
+  {
     "id": "user-account-automation",
     "request": "Automate my personal account to read dialogs",
     "answers": {"hosting": "vps", "language": "python"},

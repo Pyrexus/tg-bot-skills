@@ -33,9 +33,28 @@ On PowerShell use `Copy-Item .env.example .env` and `.\.venv\Scripts\Activate.ps
 
 ## BotFather setup
 
-1. Open `@BotFather` and run `/newbot`.
-2. Copy the token into `.env`.
-3. Keep the token out of source control.
+1. Open the verified `@BotFather` account and run `/newbot`.
+2. Choose a display name and a username ending in `bot`.
+3. Copy the token directly into the ignored `.env` file or the host's secret store. Never paste it in chat or commit it.
+4. Set privacy with `/setprivacy` only if the bot needs ordinary group messages. Use `/setinline` only for inline query features, `/setcommands` for the command menu, and `/setjoingroups` to control group access.
+5. For payment features, follow the current `references/onboarding.md` checklist and Telegram's payment setup. Digital goods must use Telegram Stars.
+
+## Configuration
+
+| Variable | Required | Purpose and source |
+|---|---|---|
+| `BOT_TOKEN` | Always | Token from `@BotFather`. Keep it in `.env` or a host secret store. |
+| `POLL_TIMEOUT_SECONDS` | Optional | Long-poll wait duration. Defaults to 30 seconds. |
+| `RETRY_ATTEMPTS` | Optional | Bounded API retry count. Defaults to 3. |
+| `DATABASE_PATH` | Optional | Persistent SQLite file path. Defaults to `./data/bot.sqlite3`. |
+| `LOG_LEVEL` | Optional | Python logging level. Defaults to `INFO`. |
+| `BOT_MODE` | Optional | `demo`, `marketplace`, `moderation`, `ai`, or `pdf`. Defaults to `demo`. |
+| `ENABLE_DEMO_STARS` | Optional | Set to `yes` only to enable the non-fulfilling Stars demo. Keep `no` by default. |
+| `OWNER_ID` | Marketplace and AI modes | Numeric Telegram user ID for owner-only actions. Do not use a username. |
+| `OLLAMA_MODEL` | AI mode | Name of a model already installed in the local Ollama service. |
+| `OLLAMA_URL` | Optional for AI mode | Private local Ollama endpoint. Defaults to `http://127.0.0.1:11434`. |
+
+At startup the template calls `getMe` and stops with a clear message if Telegram rejects the token or the response is invalid. It does not print the token-bearing request URL. If the token leaks, use `@BotFather` `/token` to generate a new one, replace `.env` or the host secret, and restart.
 
 ## Docker
 

@@ -12,6 +12,7 @@ from telegram_bot.db import Database
 from telegram_bot.handlers import dispatch_update
 from telegram_bot.marketplace import dispatch_marketplace_update
 from telegram_bot.rich_messages import validate_input_rich_message
+from telegram_bot.main import validate_bot_token
 
 
 def test_start_handler_sends_welcome(tmp_path: Path) -> None:
@@ -129,6 +130,30 @@ def test_settings_require_a_non_placeholder_token(monkeypatch) -> None:
         assert "BOT_TOKEN is required" in str(error)
     else:
         raise AssertionError("placeholder token must not be accepted")
+
+
+def test_startup_token_validation_accepts_get_me_bot_identity() -> None:
+    client = Mock()
+    client.call.return_value = {"id": 42, "is_bot": True, "username": "sample_bot"}
+    assert validate_bot_token(client)["username"] == "sample_bot"
+    client.call.assert_called_once_with("getMe")
+
+
+@pytest.mark.parametrize("error", [TelegramApiError("Unauthorized", 401), TelegramApiError("offline")])
+def test_startup_token_validation_reports_errors_without_request_url(error) -> None:
+    client = Mock()
+    client.call.side_effect = error
+    with pytest.raises(SystemExit) as caught:
+        validate_bot_token(client)
+    assert "BOT_TOKEN" in str(caught.value)
+    assert "secret-token" not in str(caught.value)
+
+
+def test_startup_token_validation_rejects_non_bot_identity() -> None:
+    client = Mock()
+    client.call.return_value = {"id": 42, "is_bot": False}
+    with pytest.raises(SystemExit, match="unexpected bot identity"):
+        validate_bot_token(client)
 
 
 def make_marketplace(tmp_path: Path) -> Database:

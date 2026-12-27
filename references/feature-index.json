@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "features": {
+    "core planning and universal fallback": {
+      "terms": ["plain language", "feature discovery", "uncovered", "unlisted", "planning", "architecture", "testing", "fallback"],
+      "files": ["SKILL.md", "ARCHITECTURE.md", "references/decision-engine.md", "scripts/plan_bot.py", "scripts/check_plan.py", "scripts/generate_project.py"]
+    },
+    "onboarding and credentials": {
+      "terms": ["onboarding", "botfather", "token", "api key", "api_id", "api_hash", "session", "environment variables", "env", "getme", "revoke"],
+      "files": ["references/onboarding.md", "templates/python/README.md", "templates/python/.env.example", "templates/python/src/telegram_bot/config.py", "templates/python/src/telegram_bot/api.py"]
+    },
+    "existing project edits and debugging": {
+      "terms": ["existing project", "add feature", "modify", "edit", "debug", "stopped", "not working", "crash", "error", "add payments", "webhook conflict", "polling"],
+      "files": ["references/edit-debug.md", "SKILL.md", "references/safety-and-quality.md", "references/decision-engine.md", "scripts/check_secrets.py"]
+    },
+    "media and files": {
+      "terms": ["media", "photo", "video", "animation", "audio", "voice", "video note", "document", "sticker", "album", "caption", "file transfer", "file_id", "preview", "collage", "slideshow", "ffmpeg"],
+      "files": ["references/media.md", "RESEARCH/official_telegram.md", "RESEARCH/bot_api_coverage.md", "templates/python/src/telegram_bot/pdf_tool.py", "templates/python/README.md"]
+    },
+    "shop marketplace and payments": {
+      "terms": ["shop", "marketplace", "store", "checkout", "payment", "payments", "stars", "digital goods", "invoice", "razorpay", "physical goods", "fulfillment"],
+      "files": ["references/bot-playbooks.md", "references/safety-and-quality.md", "references/database-selection.md", "RESEARCH/official_telegram.md", "templates/python/src/telegram_bot/marketplace.py", "templates/python/src/telegram_bot/handlers.py", "templates/python/tests/test_template.py", "templates/typescript-cloudflare/src/payments.ts", "templates/telegram-serverless/tgcloud/lib/payments.js"]
+    },
+    "appointments and reservations": {
+      "terms": ["appointment", "booking", "reservation", "availability", "service slot", "schedule a visit", "deposit", "timezone", "bilingual", "multilingual"],
+      "files": ["references/booking.md", "references/bot-playbooks.md", "references/database-selection.md", "references/safety-and-quality.md", "references/feature-index.json", "scripts/plan_bot.py", "scripts/check_plan.py", "references/capability_catalog.json"]
+    },
+    "AI chat and providers": {
+      "terms": ["ai", "chatbot", "ollama", "gemini", "grok", "xai", "provider", "streaming", "cancellation", "model"],
+      "files": ["references/ai-providers.md", "references/bot-playbooks.md", "templates/python/src/telegram_bot/ai.py", "templates/python/tests/test_ai.py", "templates/python/README.md"]
+    },
+    "games, quizzes, and RPGs": {
+      "terms": ["game", "games", "quiz", "rpg", "turn", "game state", "buttons", "callback"],
+      "files": ["references/bot-playbooks.md", "references/rich-messages.md", "templates/telegram-serverless/tgcloud/lib/quiz.js", "templates/telegram-serverless/test/quiz.test.js", "templates/typescript-cloudflare/src/index.ts"]
+    },
+    "moderation and admin": {
+      "terms": ["moderation", "moderate", "admin", "permissions", "privacy mode", "group", "rate limit", "audit"],
+      "files": ["references/bot-playbooks.md", "references/safety-and-quality.md", "templates/python/src/telegram_bot/moderation.py", "templates/python/tests/test_moderation.py", "templates/python/README.md"]
+    },
+    "buttons and rich formatting": {
+      "terms": ["button", "buttons", "click", "inline keyboard", "reply keyboard", "rich message", "callback data", "callback game", "pay button", "copy text", "disabled button", "login url", "web app button", "switch inline query", "request users", "request chat", "managed bot button", "classic", "hybrid", "custom emoji", "premium"],
+      "files": ["references/rich-messages.md", "references/bot-playbooks.md", "templates/python/src/telegram_bot/rich_messages.py", "templates/typescript-cloudflare/src/ui.ts", "templates/telegram-serverless/tgcloud/lib/messages.js"]
+    },
+    "database, migrations, and backup": {
+      "terms": ["database", "sqlite", "postgresql", "d1", "migration", "backup", "restore", "storage", "redis", "mongodb", "kv"],
+      "files": ["references/database-selection.md", "references/decision-engine.md", "templates/python/src/telegram_bot/db.py", "templates/typescript-cloudflare/src/db.ts", "templates/typescript-cloudflare/migrations", "templates/telegram-serverless/tgcloud/lib/storage.js"]
+    },
+    "hosting and deploy": {
+      "terms": ["deploy", "deployment", "vps", "docker", "container", "cloudflare", "workers", "telegram serverless", "webhook", "schedule", "cron", "reminder", "restart", "logs"],
+      "files": ["RESEARCH/hosting.md", "references/decision-engine.md", "references/bot-playbooks.md", "references/capability_catalog.json", "scripts/plan_bot.py", "templates/README.md", "templates/python/Dockerfile", "templates/typescript-cloudflare/wrangler.jsonc", "templates/telegram-serverless/README.md"]
+    },
+    "client API and user accounts": {
+      "terms": ["client api", "user account", "mtproto", "telethon", "tdlib", "api id", "api hash", "session"],
+      "files": ["RESEARCH/client_api.md", "references/onboarding.md", "references/safety-and-quality.md", "templates/python-client/README.md", "templates/python-client/src/telegram_client/config.py"]
+    },
+    "dependencies and library support": {
+      "terms": ["dependency", "dependencies", "package", "version", "pin", "library", "maintained", "license", "supported", "experimental", "ffmpeg"],
+      "files": ["RESEARCH/library_matrix.md", "RESEARCH/library_support_evidence.json", "RESEARCH/bot_api_coverage.md", "references/decision-engine.md", "templates/README.md"]
+    },
+    "security and validation": {
+      "terms": ["security", "secrets", "validator", "validation", "callback data", "admin rights", "payment verification", "rate limits", "safe files"],
+      "files": ["references/safety-and-quality.md", "scripts/check_secrets.py", "scripts/check_plan.py", "scripts/run_evals.py"]
+    },
+    "agent plugin packaging": {
+      "terms": ["codex", "claude", "plugin", "package", "install", "portable", "skill"],
+      "files": ["scripts/package_skill.py", "scripts/skill-files.txt", "tests/test_package_skill.py", "README.md"]
+    },
+    "API research and update checks": {
+      "terms": ["bot api version", "api update", "changelog", "official docs", "schema", "refresh", "lookup"],
+      "files": ["RESEARCH/official_telegram.md", "RESEARCH/sources.md", "RESEARCH/bot_api_coverage.md", "scripts/generate_bot_api_matrix.py", "scripts/refresh_research.ps1", "scripts/check_api_version.py"]
+    },
+    "inline, business, and localized bot features": {
+      "terms": ["inline mode", "inline query", "business", "managed bot", "guest bot", "multiple languages", "multilingual", "localization", "locale"],
+      "files": ["RESEARCH/official_telegram.md", "RESEARCH/bot_api_coverage.md", "RESEARCH/library_matrix.md", "references/bot-playbooks.md", "references/onboarding.md"]
+    }
+  }
+}

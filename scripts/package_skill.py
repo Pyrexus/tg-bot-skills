@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import subprocess
 import sys
@@ -17,13 +18,24 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = "telegram-bot-builder"
+PLUGIN_VERSION = "0.1.0"
+PLUGIN_DESCRIPTION = "Plan, build, test, and deploy Telegram bot and client API projects."
+PLUGIN_README = """# Telegram Bot Builder plugin
+
+This plugin packages the Telegram Bot Builder skill for Codex and Claude Code. It helps an agent plan Bot API and client API projects, check current official documentation, route to the right references and starter, implement features, and report real test results. It does not include a bot token or require a plugin-host account credential.
+
+The skill and its lazy-loaded references are under `skills/telegram-bot-builder/`. Invoke the skill from your installed plugin using your host's skill picker. For plain skill installation, use the canonical `SKILL.md` and package script in the repository. Bot tokens, provider keys, and client sessions belong in the generated project's local `.env` or the deployment host's secret store, never in the plugin or chat.
+"""
 MANIFEST = "scripts/skill-files.txt"
-INCLUDE = ("SKILL.md", "ARCHITECTURE.md", "LICENSE", "requirements-research.txt",
+INCLUDE = ("SKILL.md", "README.md", "ARCHITECTURE.md", "LICENSE", "requirements-research.txt",
            "agents", "evals", "examples", "references", "scripts", "templates", "RESEARCH")
 
 
 def tracked_files() -> list[str]:
-    result = subprocess.run(["git", "ls-files", "-z", "--", *INCLUDE], cwd=ROOT,
+    # Include new repository files whether or not a maintainer has staged them.
+    # The include allowlist below still keeps local graph outputs and unrelated
+    # workspace artifacts out of every generated package.
+    result = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *INCLUDE], cwd=ROOT,
                             check=True, capture_output=True)
     return sorted(set(result.stdout.decode().strip("\0").split("\0")) | {MANIFEST})
 
@@ -82,11 +94,76 @@ def archive(target: Path) -> None:
             package.writestr(info, src.read_bytes().replace(b"\r\n", b"\n"), compress_type=ZIP_DEFLATED)
 
 
+def build_plugin(target: Path, kind: str) -> None:
+    """Build a self-contained, current-format plugin around the canonical skill."""
+    if kind not in {"codex", "claude"}:
+        raise ValueError("Plugin kind must be codex or claude")
+    target = target.expanduser().absolute()
+    skill_dir = target / "skills" / NAME
+    manifest = (
+        {
+            "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+            "name": NAME,
+            "version": PLUGIN_VERSION,
+            "description": PLUGIN_DESCRIPTION,
+            "repository": "https://github.com/Pyrexus/tg-bot-skills",
+            "license": "GPL-3.0-only",
+        }
+        if kind == "codex"
+        else {
+            "name": NAME,
+            "version": PLUGIN_VERSION,
+            "description": PLUGIN_DESCRIPTION,
+            "author": {"name": "Pyrexus", "url": "https://github.com/Pyrexus"},
+            "homepage": "https://github.com/Pyrexus/tg-bot-skills",
+            "repository": "https://github.com/Pyrexus/tg-bot-skills",
+            "license": "GPL-3.0-only",
+        }
+    )
+    manifest_path = target / ("plugin.json" if kind == "codex" else ".claude-plugin/plugin.json")
+    target.mkdir(parents=True, exist_ok=False)
+    try:
+        copy_files(skill_dir, sources())
+        (target / "README.md").write_text(PLUGIN_README, encoding="utf-8", newline="\n")
+        manifest_path.parent.mkdir(parents=True, exist_ok=True)
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+    except Exception:
+        shutil.rmtree(target)
+        raise
+
+
+def build_codex_marketplace(target: Path) -> None:
+    """Build a local Codex marketplace that can be added with its CLI."""
+    target = target.expanduser().absolute()
+    target.mkdir(parents=True, exist_ok=False)
+    try:
+        build_plugin(target / "plugins" / NAME, "codex")
+        marketplace = {
+            "name": NAME,
+            "plugins": [{
+                "name": NAME,
+                "source": {"source": "local", "path": f"./plugins/{NAME}"},
+                "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+                "category": "Developer tools",
+                "interface": {"displayName": "Telegram Bot Builder"},
+            }],
+        }
+        catalog = target / ".agents" / "plugins" / "marketplace.json"
+        catalog.parent.mkdir(parents=True, exist_ok=True)
+        catalog.write_text(json.dumps(marketplace, indent=2) + "\n", encoding="utf-8", newline="\n")
+    except Exception:
+        shutil.rmtree(target)
+        raise
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--install", type=Path, help="parent skills directory")
     action.add_argument("--zip", type=Path, help="new ZIP path")
+    action.add_argument("--codex-plugin", type=Path, help="new portable Codex plugin directory")
+    action.add_argument("--codex-marketplace", type=Path, help="new local Codex marketplace directory")
+    action.add_argument("--claude-plugin", type=Path, help="new Claude Code plugin directory")
     action.add_argument("--refresh", action="store_true", help="maintainers only, rebuild file list from Git index")
     args = parser.parse_args()
     try:
@@ -97,6 +174,15 @@ def main() -> int:
         elif args.install:
             target = args.install.expanduser().resolve() / NAME
             copy_files(target, sources())
+        elif args.codex_plugin:
+            target = args.codex_plugin
+            build_plugin(target, "codex")
+        elif args.codex_marketplace:
+            target = args.codex_marketplace
+            build_codex_marketplace(target)
+        elif args.claude_plugin:
+            target = args.claude_plugin
+            build_plugin(target, "claude")
         else:
             target = args.zip.expanduser().absolute()
             archive(target)

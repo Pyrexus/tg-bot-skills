@@ -1,0 +1,22 @@
+name: Telegram Bot API version check
+
+on:
+  schedule:
+    - cron: '0 8 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-current-api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install the research check dependency
+        run: python -m pip install -r requirements-research.txt
+      - name: Compare the live changelog with the checked-in inventory
+        run: python scripts/check_api_version.py

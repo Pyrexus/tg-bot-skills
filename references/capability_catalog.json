@@ -4,7 +4,7 @@
   "feature_rules": {
     "pdf": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
     "media_processing": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
-    "scheduled_jobs": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
+    "scheduled_jobs": {"requires_validation": ["scheduled_handler_bounded", "scheduled_work_idempotent", "schedule_timezone_defined", "missed_run_policy_defined"]},
     "long_polling": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
     "mtproto_session": {"requires_api_type": "client_api", "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
     "queue_worker": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
@@ -15,6 +15,8 @@
     "streaming": {"requires_validation": ["streaming_update_rate_bounded", "streaming_output_length_bounded"]},
     "ai_chat": {"requires_validation": ["model_provider_configured_as_secret", "conversation_state_bounded_or_persisted"]},
     "quiz": {"requires_storage": true, "state_expiry_validation": "quiz_state_persisted_or_expiry_defined", "requires_validation": ["quiz_state_persisted_or_expiry_defined"]},
+    "booking": {"requires_storage": true, "requires_validation": ["booking_state_persisted", "availability_checked_at_confirmation", "overlapping_bookings_prevented_transactionally", "business_timezone_defined"]},
+    "localized_ui": {"requires_validation": ["translation_catalog_tested_for_requested_locales"]},
     "client_read_dialogs": {"requires_api_type": "client_api", "requires_validation": ["dialog_scope_explicitly_authorized", "private_data_scraping_prohibited"]}
   },
   "storage": {

@@ -63,6 +63,8 @@ class PackagingTests(unittest.TestCase):
                 skill.extractall(base)
             root = base / package.NAME
             self.assertTrue((root / "SKILL.md").is_file())
+            self.assertTrue((root / "references/booking.md").is_file())
+            self.assertTrue((root / "references/edit-debug.md").is_file())
             self.assertFalse((root / "prompt.txt").exists())
             for name in [".env", ".dev.vars", "private.session", "bot.sqlite3", "debug.log"]:
                 (root / "templates/python" / name).write_text("local data")
@@ -82,6 +84,40 @@ class PackagingTests(unittest.TestCase):
             self.assertTrue((bot / "src/telegram_bot/main.py").is_file())
             self.assertFalse((bot / "private.session").exists())
             self.assertIn("BOT_MODE=marketplace", (bot / ".env.example").read_text())
+
+    def test_fresh_codex_and_claude_plugins_keep_skill_resources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            codex = base / "codex-plugin"
+            claude = base / "claude-plugin"
+            marketplace = base / "marketplace"
+            package.build_plugin(codex, "codex")
+            package.build_plugin(claude, "claude")
+            for root, manifest_path in [
+                (codex, Path("plugin.json")),
+                (claude, Path(".claude-plugin/plugin.json")),
+            ]:
+                with self.subTest(root=root.name):
+                    manifest = json.loads((root / manifest_path).read_text(encoding="utf-8"))
+                    self.assertEqual(manifest["name"], package.NAME)
+                    self.assertIn("Codex and Claude Code", (root / "README.md").read_text(encoding="utf-8"))
+                    skill = root / "skills" / package.NAME
+                    self.assertTrue((skill / "SKILL.md").is_file())
+                    self.assertTrue((skill / "references/media.md").is_file())
+                    self.assertTrue((skill / "references/booking.md").is_file())
+                    self.assertTrue((skill / "references/onboarding.md").is_file())
+                    self.assertTrue((skill / "scripts/lookup.py").is_file())
+                    run = subprocess.run(
+                        [sys.executable, str(skill / "scripts/lookup.py"), "stars", "payment"],
+                        cwd=base, capture_output=True, text=True,
+                    )
+                    self.assertEqual(run.returncode, 0, run.stderr)
+                    self.assertIn("references/safety-and-quality.md", run.stdout)
+            package.build_codex_marketplace(marketplace)
+            catalog = json.loads((marketplace / ".agents/plugins/marketplace.json").read_text())
+            entry = catalog["plugins"][0]
+            self.assertEqual(entry["source"]["path"], "./plugins/telegram-bot-builder")
+            self.assertTrue((marketplace / "plugins/telegram-bot-builder/plugin.json").is_file())
 
     def test_bad_manifest_entries_fail_closed(self):
         with tempfile.TemporaryDirectory() as tmp, patch.object(package, "ROOT", Path(tmp)):
