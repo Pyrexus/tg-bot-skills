@@ -143,6 +143,8 @@ export function buildMessageReply(message) {
   if (command === "help") {
     return { chatId, text: "Send a text message and I will echo it back." };
   }
+  if (command === "state") return { chatId, text: "Loading saved state…" };
+  if (command === "done") return { chatId, text: "Conversation state cleared." };
 
   if (text === "Hide keyboard") {
     return { chatId, text: "Keyboard closed.", replyMarkup: { remove_keyboard: true } };
