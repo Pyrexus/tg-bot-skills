@@ -9,7 +9,7 @@ import sys
 from dataclasses import asdict, fields
 from pathlib import Path
 
-from check_plan import validate_plan
+from check_plan import plan_is_valid, validate_plan
 from plan_bot import Answers, build_plan
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,6 +39,9 @@ def evaluate_case(case: dict) -> list[str]:
         return errors + [f"{case_id}: expected must be an object"]
 
     for key, wanted in expected.items():
+        if key == "project_checks":
+            errors.extend(evaluate_project_checks(case_id, wanted))
+            continue
         if key == "has_blocker":
             actual = bool(plan.blockers)
         elif key == "has_questions":
@@ -46,7 +49,7 @@ def evaluate_case(case: dict) -> list[str]:
         elif key == "features_include":
             actual = wanted in plan.features
         elif key == "capability_valid":
-            actual = not validate_plan(plan_data)
+            actual = plan_is_valid(plan_data)
         elif key in plan_data:
             actual = plan_data[key]
         else:
@@ -63,6 +66,48 @@ def evaluate_case(case: dict) -> list[str]:
             errors.append(f"{case_id}: unexpected capability errors {capability_errors}")
         if should_be_blocked and not capability_errors:
             errors.append(f"{case_id}: expected a capability incompatibility but got none")
+    return errors
+
+
+def evaluate_project_checks(case_id: str, checks: object) -> list[str]:
+    """Inspect generated-project starter files for declared quality invariants."""
+    if not isinstance(checks, list):
+        return [f"{case_id}: project_checks must be a list"]
+    errors: list[str] = []
+    for index, check in enumerate(checks):
+        prefix = f"{case_id}: project check {index + 1}"
+        if not isinstance(check, dict) or not isinstance(check.get("file"), str):
+            errors.append(f"{prefix} must be an object with a file path")
+            continue
+        relative = Path(check["file"])
+        target = (ROOT / relative).resolve()
+        try:
+            target.relative_to(ROOT.resolve())
+        except ValueError:
+            errors.append(f"{prefix} path must stay inside the repository")
+            continue
+        if not target.is_file():
+            errors.append(f"{prefix} file does not exist: {relative.as_posix()}")
+            continue
+        try:
+            content = target.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            errors.append(f"{prefix} file is not readable UTF-8 text: {relative.as_posix()}")
+            continue
+        required = check.get("contains", [])
+        forbidden = check.get("excludes", [])
+        if not isinstance(required, list) or not all(isinstance(item, str) for item in required):
+            errors.append(f"{prefix} contains must be a list of strings")
+            continue
+        if not isinstance(forbidden, list) or not all(isinstance(item, str) for item in forbidden):
+            errors.append(f"{prefix} excludes must be a list of strings")
+            continue
+        for needle in required:
+            if needle not in content:
+                errors.append(f"{prefix} {relative.as_posix()} is missing required evidence {needle!r}")
+        for needle in forbidden:
+            if needle in content:
+                errors.append(f"{prefix} {relative.as_posix()} contains forbidden evidence {needle!r}")
     return errors
 
 

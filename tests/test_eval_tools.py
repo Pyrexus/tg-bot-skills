@@ -20,7 +20,7 @@ class EvalToolTests(unittest.TestCase):
             check=False,
         )
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("8/8 eval cases passed", result.stdout)
+        self.assertIn("9/9 eval cases passed", result.stdout)
 
     def test_unknown_answers_fail_with_clear_message(self):
         case = [{"id": "invalid-answer", "request": "small bot", "answers": {"typo": "value"}, "expected": {}}]
@@ -36,6 +36,46 @@ class EvalToolTests(unittest.TestCase):
             )
         self.assertEqual(result.returncode, 1)
         self.assertIn("unknown answer fields", result.stdout)
+
+    def test_project_quality_checks_report_missing_evidence(self):
+        case = [{
+            "id": "missing-quality-evidence",
+            "request": "small bot",
+            "answers": {},
+            "expected": {"project_checks": [{"file": "SKILL.md", "contains": ["definitely absent invariant"]}]},
+        }]
+        with tempfile.TemporaryDirectory() as directory:
+            case_path = Path(directory) / "cases.json"
+            case_path.write_text(json.dumps(case), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "run_evals.py"), "--cases", str(case_path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("missing required evidence", result.stdout)
+
+    def test_project_quality_checks_reject_paths_outside_repository(self):
+        case = [{
+            "id": "path-escape",
+            "request": "small bot",
+            "answers": {},
+            "expected": {"project_checks": [{"file": "../outside.txt", "contains": []}]},
+        }]
+        with tempfile.TemporaryDirectory() as directory:
+            case_path = Path(directory) / "cases.json"
+            case_path.write_text(json.dumps(case), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "run_evals.py"), "--cases", str(case_path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("path must stay inside the repository", result.stdout)
 
 
 class SecretScanTests(unittest.TestCase):

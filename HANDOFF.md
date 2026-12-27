@@ -11,8 +11,8 @@ This file is the starting point for the next agent session. It is also kept curr
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
 - Phase 2 implementation: planner, capability checker, Python VPS/container starter, Cloudflare TypeScript starter, and Telegram Serverless JavaScript starter are present
-- Local checks: root suite 17 passed, Python template 7 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed
-- Planner eval suite: initial eight routing cases
+- Local checks before current eval expansion: root suite 17 passed, Python template 7 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed
+- Eval harness now includes eight planner cases and one starter-project quality/safety case with repository path containment
 - Secret scan: common Telegram, GitHub, AWS, and private-key patterns with value-redacted findings
 - CI covers the same checks, including Python package installation and compile check
 - Mini Apps: deferred from v1
@@ -30,7 +30,7 @@ This file is the starting point for the next agent session. It is also kept curr
 
 ## Exact next step
 
-Extend the eval harness beyond planner routing to inspect generated project quality, include feature-support and safety assertions, and prepare a fresh-agent test. The current eval suite covers eight routing cases but does not yet validate complete generated projects.
+Prepare an isolated fresh-agent test against the current skill and evals. Then expand feature-specific project validation and decide which advertised capabilities are implemented in the starters versus documented as extension points. The new starter-project eval checks evidence and safety invariants. It does not establish that the templates implement every promised feature.
 
 ## Known open questions
 

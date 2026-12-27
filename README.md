@@ -16,7 +16,7 @@ The repository now includes a deterministic request planner, capability and host
 - [`templates/python/`](templates/python/) contains the long-polling Python VPS/container starter.
 - [`templates/typescript-cloudflare/`](templates/typescript-cloudflare/) contains the light-work webhook starter.
 - [`templates/telegram-serverless/`](templates/telegram-serverless/) contains the plain JavaScript starter for Telegram's managed runtime.
-- [`scripts/run_evals.py`](scripts/run_evals.py) checks planner and hosting decisions against the required eval cases.
+- [`scripts/run_evals.py`](scripts/run_evals.py) checks planner and hosting decisions plus starter-project safety and quality evidence.
 - [`scripts/check_secrets.py`](scripts/check_secrets.py) scans repository text files for common hard-coded credentials.
 
 ## Research snapshot

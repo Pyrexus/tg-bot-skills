@@ -46,5 +46,21 @@
     "request": "Make me a Telegram bot",
     "answers": {},
     "expected": {"api_type": "bot_api", "has_questions": true, "capability_valid": true}
+  },
+  {
+    "id": "starter-project-quality-and-safety",
+    "request": "Build a simple Telegram bot and choose a supported starter",
+    "answers": {"hosting": "vps", "language": "python"},
+    "expected": {
+      "project_checks": [
+        {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def call(", "retry_after", "type(exc).__name__"], "excludes": ["print(exc)"]},
+        {"file": "templates/python/.env.example", "contains": ["BOT_TOKEN="], "excludes": ["123456:"]},
+        {"file": "templates/python/tests/test_template.py", "contains": ["request_errors_do_not_leak_bot_token", "secret-token" ]},
+        {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["TELEGRAM_WEBHOOK_SECRET", "X-Telegram-Bot-Api-Secret-Token"], "excludes": ["console.log(env.BOT_TOKEN)"]},
+        {"file": "templates/telegram-serverless/README.md", "contains": ["No database schema is included", "has not been deployed or run against a live bot"]},
+        {"file": "references/rich-messages.md", "contains": ["fallback", "block count", "custom emoji"]},
+        {"file": "references/safety-and-quality.md", "contains": ["payment", "mass adding", "retry_after"]}
+      ]
+    }
   }
 ]
