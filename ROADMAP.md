@@ -22,16 +22,17 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 16. Add tests for eval failure handling and a CI secret scan that never prints token values.
 17. Extend evaluations to check starter-project safety, feature documentation, and truthful live-test status. Reject path escapes in project checks.
 18. Add regression coverage for blocked plans, unsupported languages, persistent-storage routing, high-risk feature validations, personal-dialog authorization, and invalid CLI gate results.
+19. Add tested Python-template support for reply keyboards, rich-message transport and buttons, conservative limit validation, and a capability-selected HTML fallback.
 
 ## Remaining build milestones
 
-19. Complete and validate library capability records and raw Bot API fallback helpers.
-20. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
-21. Implement or explicitly defer the remaining language templates with maintenance evidence.
-22. Add maintained MTProto and TDLib paths with safe session handling.
-23. Add deployment templates for other supported managed platforms.
-24. Expand evals from starter-project evidence into generated-project quality and fresh-agent testing.
-25. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
+20. Complete and validate library capability records and raw Bot API fallback helpers.
+21. Extend rich-message blocks, reply-keyboard and rich-button behavior to the other starters, then add ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
+22. Implement or explicitly defer the remaining language templates with maintenance evidence.
+23. Add maintained MTProto and TDLib paths with safe session handling.
+24. Add deployment templates for other supported managed platforms.
+25. Expand evals from starter-project evidence into generated-project quality and fresh-agent testing.
+26. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
 
 ## Current limits
 

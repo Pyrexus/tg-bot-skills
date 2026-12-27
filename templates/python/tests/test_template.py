@@ -7,6 +7,7 @@ from telegram_bot.api import BotClient
 from telegram_bot.config import Settings
 from telegram_bot.db import Database
 from telegram_bot.handlers import dispatch_update
+from telegram_bot.rich_messages import validate_input_rich_message
 
 
 def test_start_handler_sends_welcome(tmp_path: Path) -> None:
@@ -32,6 +33,25 @@ def test_callback_is_acknowledged(tmp_path: Path) -> None:
     database.initialize()
     dispatch_update(client, database, {"update_id": 1, "callback_query": {"id": "abc", "data": "hello", "message": {"chat": {"id": 42}}}})
     client.answer_callback_query.assert_called_once_with("abc", "Received")
+
+
+def test_menu_handler_uses_reply_keyboard(tmp_path: Path) -> None:
+    client = Mock()
+    database = Database(str(tmp_path / "bot.sqlite3"))
+    database.initialize()
+    dispatch_update(client, database, {"update_id": 1, "message": {"chat": {"id": 42}, "text": "/menu"}})
+    client.send_reply_keyboard.assert_called_once_with(42, "Choose an option.", [["Catalog", "Help"], ["Hide keyboard"]])
+
+
+def test_rich_handler_uses_bounded_rich_button_payload(tmp_path: Path) -> None:
+    client = Mock()
+    database = Database(str(tmp_path / "bot.sqlite3"))
+    database.initialize()
+    dispatch_update(client, database, {"update_id": 1, "message": {"chat": {"id": 42}, "text": "/rich"}})
+    call = client.send_hybrid_message.call_args
+    assert call.kwargs["rich_supported"] is True
+    buttons = call.args[1]["blocks"][2]["buttons"]
+    assert [button["style"] for button in buttons] == ["success", "danger"]
 
 
 def test_api_error_keeps_retry_after() -> None:
@@ -69,3 +89,70 @@ def test_settings_require_a_non_placeholder_token(monkeypatch) -> None:
         assert "BOT_TOKEN is required" in str(error)
     else:
         raise AssertionError("placeholder token must not be accepted")
+
+
+def test_reply_keyboard_builds_valid_reply_markup() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    client.send_reply_keyboard(42, "Choose", [["Catalog", "Help"]], one_time=True)
+    payload = session.post.call_args.kwargs["json"]
+    assert payload["reply_markup"] == {
+        "keyboard": [[{"text": "Catalog"}, {"text": "Help"}]],
+        "resize_keyboard": True,
+        "one_time_keyboard": True,
+    }
+
+
+def test_rich_message_uses_raw_bot_api_parameter() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    rich_message = {"blocks": [{"type": "paragraph", "text": "Welcome"}]}
+    client.send_rich_message(42, rich_message)
+    assert session.post.call_args.args[0].endswith("/sendRichMessage")
+    assert session.post.call_args.kwargs["json"] == {"chat_id": 42, "rich_message": rich_message}
+
+
+def test_hybrid_message_uses_classic_fallback_when_rich_is_unavailable() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    rich_message = {"blocks": [{"type": "paragraph", "text": "Rich"}]}
+    client.send_hybrid_message(42, rich_message, "<b>Classic</b>", rich_supported=False)
+    assert session.post.call_args.args[0].endswith("/sendMessage")
+    assert session.post.call_args.kwargs["json"]["text"] == "<b>Classic</b>"
+
+
+def test_rich_message_validator_checks_structure_buttons_and_limits() -> None:
+    validate_input_rich_message({"blocks": [
+        {"type": "heading", "size": 2, "text": "Shop"},
+        {"type": "buttons", "buttons": [
+            {"text": "Buy", "style": "success", "callback_data": "buy:1"},
+            {"text": "Cancel", "style": "danger", "callback_data": "cancel"},
+        ]},
+    ]})
+    invalid = [
+        {"html": "one", "markdown": "two"},
+        {"blocks": [{"type": "buttons", "buttons": [{"text": "Open", "style": "link", "url": "https://example.com"}]}]},
+        {"html": "x" * 32_769},
+        {"blocks": [{"type": "table", "cells": [["x"] * 21]}]},
+        {"media": ["file"] * 51, "html": "photo"},
+        {"blocks": [{"type": "paragraph", "text": "x"}] * 501},
+    ]
+    nested = {"type": "paragraph", "text": "x"}
+    for _ in range(16):
+        nested = {"type": "details", "summary": "More", "blocks": [nested]}
+    invalid.append({"blocks": [nested]})
+    for message in invalid:
+        try:
+            validate_input_rich_message(message)
+        except ValueError:
+            continue
+        raise AssertionError(f"invalid rich message was accepted: {message!r}")

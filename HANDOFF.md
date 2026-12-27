@@ -11,8 +11,8 @@ This file is the starting point for the next agent session. It is also kept curr
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
 - Phase 2 implementation: planner, capability checker, Python VPS/container starter, Cloudflare TypeScript starter, and Telegram Serverless JavaScript starter are present
-- Current local checks: root suite 30 passed, Python template 7 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed, secret scan passed
-- Eval harness now includes eight planner cases and one starter-project quality/safety case with repository path containment
+- Current local checks: root suite 31 passed, Python template 13 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed, secret scan passed
+- Eval harness includes eight planner cases and one starter-project quality/safety case with repository path containment. The quality case now checks Python rich-message size/button validation and keyboard transport helpers.
 - Secret scan: common Telegram, GitHub, AWS, and private-key patterns with value-redacted findings
 - CI covers the same checks, including Python package installation and compile check
 - Mini Apps: deferred from v1
@@ -30,7 +30,7 @@ This file is the starting point for the next agent session. It is also kept curr
 
 ## Exact next step
 
-Expand the templates and project-generation workflow beyond starter behavior. Add feature-specific implementation and generated-project checks for rich messages, reply keyboards, ephemeral responses, streaming, payments, persistence, and migrations. The current eval suite checks planner decisions and starter-project evidence. It does not establish that the templates implement every promised feature.
+Extend the Python rich-message and keyboard support to the other starters, then add feature-specific implementation and generated-project checks for ephemeral responses, streaming, payments, persistence, and migrations. The current eval suite checks planner decisions and selected starter-project evidence. It does not establish that the templates implement every promised feature.
 
 ## Known open questions
 

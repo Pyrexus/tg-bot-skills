@@ -5,6 +5,8 @@ from typing import Any
 
 import requests
 
+from .rich_messages import validate_input_rich_message
+
 
 class TelegramApiError(RuntimeError):
     def __init__(self, description: str, error_code: int | None = None, retry_after: int | None = None) -> None:
@@ -56,6 +58,51 @@ class BotClient:
         if reply_markup:
             payload["reply_markup"] = reply_markup
         return self.call("sendMessage", payload)
+
+    def send_reply_keyboard(
+        self,
+        chat_id: int | str,
+        text: str,
+        rows: list[list[str]],
+        *,
+        resize: bool = True,
+        one_time: bool = False,
+    ) -> Any:
+        if not rows or any(not row for row in rows):
+            raise ValueError("Reply keyboard must contain non-empty rows")
+        if any(not isinstance(label, str) or not label.strip() for row in rows for label in row):
+            raise ValueError("Reply keyboard labels must be non-empty strings")
+        markup = {
+            "keyboard": [[{"text": label} for label in row] for row in rows],
+            "resize_keyboard": resize,
+            "one_time_keyboard": one_time,
+        }
+        return self.send_message(chat_id, text, markup)
+
+    def send_rich_message(
+        self,
+        chat_id: int | str,
+        rich_message: dict[str, Any],
+        reply_markup: dict[str, Any] | None = None,
+    ) -> Any:
+        validate_input_rich_message(rich_message)
+        payload: dict[str, Any] = {"chat_id": chat_id, "rich_message": rich_message}
+        if reply_markup:
+            payload["reply_markup"] = reply_markup
+        return self.call("sendRichMessage", payload)
+
+    def send_hybrid_message(
+        self,
+        chat_id: int | str,
+        rich_message: dict[str, Any],
+        fallback_html: str,
+        *,
+        rich_supported: bool,
+    ) -> Any:
+        """Select rich output only when the caller has confirmed support."""
+        if rich_supported:
+            return self.send_rich_message(chat_id, rich_message)
+        return self.send_message(chat_id, fallback_html)
 
     def answer_callback_query(self, callback_query_id: str, text: str | None = None) -> Any:
         payload: dict[str, Any] = {"callback_query_id": callback_query_id}

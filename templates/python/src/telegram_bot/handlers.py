@@ -11,14 +11,19 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
     callback = update.get("callback_query")
     if callback:
         data = callback.get("data")
-        if data != "hello":
+        callback_replies = {
+            "hello": "You pressed the inline button.",
+            "buy:1": "Purchase selected. Verify the order server-side before fulfillment.",
+            "cancel": "Cancelled.",
+        }
+        if data not in callback_replies:
             client.answer_callback_query(callback["id"], "This button is no longer available.")
             return
         client.answer_callback_query(callback["id"], "Received")
         message = callback.get("message") or {}
         chat = message.get("chat") or {}
         if chat.get("id") is not None:
-            client.send_message(chat["id"], "You pressed the button.")
+            client.send_message(chat["id"], callback_replies[data])
         return
 
     message = update.get("message") or {}
@@ -36,5 +41,30 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
             "<b>Welcome</b>\nTell me what you need.",
             {"inline_keyboard": [[{"text": "Say hello", "callback_data": "hello"}]]},
         )
+    elif text == "/menu":
+        client.send_reply_keyboard(chat_id, "Choose an option.", [["Catalog", "Help"], ["Hide keyboard"]])
+    elif text == "/rich":
+        rich_message = {
+            "blocks": [
+                {"type": "heading", "size": 2, "text": "Shop"},
+                {"type": "paragraph", "text": "Rich message buttons support semantic styles."},
+                {"type": "buttons", "buttons": [
+                    {"text": "Buy", "style": "success", "callback_data": "buy:1"},
+                    {"text": "Cancel", "style": "danger", "callback_data": "cancel"},
+                ]},
+            ]
+        }
+        # This sample opts into Bot API rich output. Callers with a known
+        # classic-only target should set rich_supported=False for HTML fallback.
+        client.send_hybrid_message(
+            chat_id,
+            rich_message,
+            "<b>Shop</b>\nBuy or cancel.",
+            rich_supported=True,
+        )
+    elif text == "Hide keyboard":
+        client.send_message(chat_id, "Keyboard closed.", {"remove_keyboard": True})
+    elif text == "Help":
+        client.send_message(chat_id, "Use /start, /menu, or /rich.")
     elif text:
         client.send_message(chat_id, f"You said: <code>{escape(text)}</code>")
