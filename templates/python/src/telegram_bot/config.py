@@ -14,6 +14,8 @@ class Settings:
     log_level: str = "INFO"
     bot_mode: str = "demo"
     owner_id: int | None = None
+    ollama_model: str = ""
+    ollama_url: str = "http://127.0.0.1:11434"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -22,8 +24,8 @@ class Settings:
         if not token or token == "replace-with-botfather-token":
             raise RuntimeError("BOT_TOKEN is required. Copy .env.example to .env and set it.")
         bot_mode = os.getenv("BOT_MODE", "demo").strip().lower()
-        if bot_mode not in {"demo", "marketplace", "moderation"}:
-            raise RuntimeError("BOT_MODE must be demo, marketplace or moderation")
+        if bot_mode not in {"demo", "marketplace", "moderation", "ai"}:
+            raise RuntimeError("BOT_MODE must be demo, marketplace, moderation or ai")
         owner_value = os.getenv("OWNER_ID", "").strip()
         try:
             owner_id = int(owner_value) if owner_value else None
@@ -31,8 +33,15 @@ class Settings:
             raise RuntimeError("OWNER_ID must be a numeric Telegram user ID") from exc
         if owner_id is not None and owner_id <= 0:
             raise RuntimeError("OWNER_ID must be a positive Telegram user ID")
-        if bot_mode == "marketplace" and owner_id is None:
-            raise RuntimeError("OWNER_ID is required when BOT_MODE=marketplace")
+        if bot_mode in {"marketplace", "ai"} and owner_id is None:
+            raise RuntimeError(f"OWNER_ID is required when BOT_MODE={bot_mode}")
+        model = os.getenv("OLLAMA_MODEL", "").strip()
+        url = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").strip().rstrip("/")
+        if bot_mode == "ai":
+            if not model:
+                raise RuntimeError("OLLAMA_MODEL must name a locally installed model")
+            if url not in {"http://127.0.0.1:11434", "http://localhost:11434", "http://host.docker.internal:11434"}:
+                raise RuntimeError("Use a local OLLAMA_URL on port 11434")
         return cls(
             bot_token=token,
             poll_timeout_seconds=max(1, int(os.getenv("POLL_TIMEOUT_SECONDS", "30"))),
@@ -41,4 +50,6 @@ class Settings:
             log_level=os.getenv("LOG_LEVEL", "INFO").upper(),
             bot_mode=bot_mode,
             owner_id=owner_id,
+            ollama_model=model,
+            ollama_url=url,
         )

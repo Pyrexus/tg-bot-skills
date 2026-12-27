@@ -50,7 +50,7 @@ class BotClient:
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {
             "timeout": timeout,
-            "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
+            "allowed_updates": ["message", "callback_query", "pre_checkout_query", "stopped_message_generation"],
         }
         if offset is not None:
             payload["offset"] = offset
@@ -63,8 +63,8 @@ class BotClient:
         return self.call("sendMessage", payload)
 
     def send_message_draft(self, chat_id: int | str, draft_id: int, text: str) -> Any:
-        if not 0 <= draft_id <= 2_147_483_647:
-            raise ValueError("Draft ID must be between 0 and 2147483647")
+        if not 1 <= draft_id <= 2_147_483_647:
+            raise ValueError("Draft ID must be between 1 and 2147483647")
         if not text or len(text) > 4096:
             raise ValueError("Draft text must contain 1 to 4096 characters")
         return self.call("sendMessageDraft", {
@@ -79,8 +79,8 @@ class BotClient:
         min_update_interval_seconds = 0.5
         if not text or len(text) > max_output_chars:
             raise ValueError(f"Stream output must contain 1 to {max_output_chars} characters")
-        if not 0 <= draft_id <= 2_147_483_647:
-            raise ValueError("Draft ID must be between 0 and 2147483647")
+        if not 1 <= draft_id <= 2_147_483_647:
+            raise ValueError("Draft ID must be between 1 and 2147483647")
 
         chunks = [text[index:index + max_draft_chars] for index in range(0, len(text), max_draft_chars)]
         preview = ""

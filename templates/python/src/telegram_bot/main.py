@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import signal
+import time
 from typing import Any
 
 from .api import BotClient, TelegramApiError
-import time
 from .config import Settings
 from .db import Database
 from .handlers import dispatch_update
@@ -16,6 +17,10 @@ def run() -> None:
     logging.basicConfig(level=getattr(logging, settings.log_level, logging.INFO), format="%(asctime)s %(levelname)s %(message)s")
     logger = logging.getLogger("telegram_bot")
     client = BotClient(settings.bot_token, settings.retry_attempts)
+    if settings.bot_mode == "ai":
+        from .ai import poll_ai
+        asyncio.run(poll_ai(client, settings))
+        return
     database = Database(settings.database_path)
     database.initialize()
     stopped = False

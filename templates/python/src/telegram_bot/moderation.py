@@ -29,7 +29,8 @@ def moderate(client: BotClient, database: Database, update: dict[str, Any]) -> N
     if command not in COMMANDS | {"/start", "/help"}:
         return
     me = client.call("getMe")
-    if mention and mention != me["username"].lower():
+    usernames = [me.get("username") or "", *me.get("active_usernames", [])]
+    if mention and mention not in {name.lower() for name in usernames}:
         return
     if command in {"/start", "/help"} or chat.get("type") not in {"group", "supergroup"}:
         client.send_message(chat_id, HELP)

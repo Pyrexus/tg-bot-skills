@@ -11,6 +11,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EvalToolTests(unittest.TestCase):
+    def test_private_ai_profile_respects_an_explicit_provider(self):
+        from scripts.generate_project import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            for provider, expected in [("", "ai"), ("using OpenAI", "starter")]:
+                bot = Path(directory) / expected
+                plan, errors = generate("Build a streaming AI chat bot on my VPS " + provider, bot)
+                self.assertFalse(errors)
+                self.assertEqual(plan["project"]["mode"], expected)
+                if expected == "ai":
+                    self.assertIn("BOT_MODE=ai", (bot / ".env.example").read_text())
+                else:
+                    self.assertIn("ai_chat", plan["project"]["needs_implementation"])
+
     def test_generated_moderation_mode(self):
         from scripts.generate_project import generate
 

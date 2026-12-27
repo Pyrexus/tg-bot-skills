@@ -44,6 +44,12 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" telegram-bot
 
 ## Extension points
 
+### Local AI chat
+
+Set `BOT_MODE=ai`, `OWNER_ID` and `OLLAMA_MODEL`. Run a local Ollama service with that model already installed. By default the bot uses `http://127.0.0.1:11434/api/chat`. For Docker Desktop use `OLLAMA_URL=http://host.docker.internal:11434` when the service is reachable privately from the container. Keep the model endpoint private. This mode does not use a hosted provider or require a paid API key.
+
+The bot accepts one prompt at a time from the owner in private chats. Additional prompts during a generation are ignored. Prompts are sent to the local model and no history is written to SQLite. A 2,000-character input limit, 800 generated tokens, 3,200 output characters, 90-second generation deadline and at most 12 previews bound the workload. Each preview shows a Stop control. Stop or `/stop` cancels the matching stream and discards partial text. A Telegram request already in flight may still arrive. Completed text is sent once without markup. Tests simulate Ollama and Telegram, including closing a stalled connection.
+
 ### Group moderation
 
 Set `BOT_MODE=moderation` to enable group commands. Give the bot administrator status with permission to delete messages in a test group. As the group owner or an administrator with delete permission, reply to an ordinary member's message with `/warn`, `/warnings`, `/clearwarnings` or `/delete`. Check permissions again after changing roles. The bot ignores commands addressed to another bot, rejects anonymous senders, and never bans anyone. Telegram may reject a deletion based on the message type or age.
