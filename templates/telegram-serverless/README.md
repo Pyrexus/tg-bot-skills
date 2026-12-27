@@ -4,8 +4,9 @@ A plain-JavaScript Telegram Bot API starter for Telegram's managed Serverless ru
 
 ## Included
 
-- `/start`, `/help`, and safe plain-text echo handling
-- Inline Help callback with callback-query acknowledgement
+- `/start`, `/help`, `/menu`, and `/rich` examples with safe text handling
+- Inline callbacks, reply keyboards, all four rich-message button styles, and callback-linked ephemeral responses
+- Common rich-message payload and size validation before sending
 - Small pure helper module with offline Node.js tests
 - Telegram's current `tgcloud/` module layout
 - CLI token ignore rules and deployment commands
@@ -46,7 +47,7 @@ Telegram manages the webhook. You do not set a webhook URL yourself. No database
 
 ## Testing and troubleshooting
 
-`npm test` uses Node's built-in test runner against pure JavaScript helpers. It does not contact Telegram and does not validate the live platform deployment. `tgcloud run` runs against real Telegram Serverless services, so use it only with a bot and test chat you control.
+`npm test` uses Node's built-in test runner against pure JavaScript helpers. It does not contact Telegram and does not validate the live platform deployment. It checks the rich-message payload validator, keyboard builders, and callback response selection locally. `tgcloud run` runs against real Telegram Serverless services, so use it only with a bot and test chat you control.
 
 - If `npm run login` fails, confirm Serverless is enabled in `@BotFather` and use the CLI access token, not the normal bot token.
 - If changes are not active, run `npm run status`, then `npm run deploy`.

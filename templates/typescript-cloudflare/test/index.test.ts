@@ -34,4 +34,5 @@ describe("Cloudflare webhook worker", () => {
     );
     expect(response.status).toBe(401);
   });
+
 });

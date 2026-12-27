@@ -72,4 +72,14 @@ Do not put PDF rendering, media transcoding, native binaries, long-running jobs,
 
 ## API coverage note
 
-The support matrix records grammY's upstream Bot API 10.5 claim. This sample uses only basic commands and text messages. Before adding a newer method or rich block, check `RESEARCH/bot_api_coverage.md`, test the actual package types, and use a validated raw Bot API request if the wrapper lacks support.
+The support matrix records grammY's upstream Bot API 10.5 claim. This sample checks the installed package's rich-message method and uses it for the `/rich` example. Before adding another newer method or rich block, check `RESEARCH/bot_api_coverage.md`, test the actual package types, and use a validated raw Bot API request if the wrapper lacks support.
+
+## Included UI examples
+
+- `/start` shows an inline callback button.
+- `/menu` shows a reply keyboard. Choose **Hide keyboard** to remove it.
+- `/rich` sends a structured rich message using all four documented button styles with callback actions.
+- Callback responses use Telegram's callback-linked ephemeral path after acknowledging the callback query. Keep important outcomes in durable state.
+- `src/ui.ts` checks common rich-message shape and size limits before calling Telegram. Telegram remains authoritative for the full schema and chat-specific validation.
+
+These examples are covered by the local typecheck and unit tests. They have not been deployed or tested against a live Telegram bot.

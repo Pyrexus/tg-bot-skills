@@ -109,3 +109,11 @@ class BotClient:
         if text:
             payload["text"] = text
         return self.call("answerCallbackQuery", payload)
+
+    def send_ephemeral_callback(self, callback_query_id: str, text: str) -> Any:
+        if not callback_query_id.strip() or not text.strip():
+            raise ValueError("Callback ID and ephemeral reply text are required")
+        return self.call("sendMessage", {
+            "text": text,
+            "ephemeral_message_parameters": {"callback_query_id": callback_query_id},
+        })

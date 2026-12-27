@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 from pathlib import Path
 
 DEFAULT_ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,21 @@ def scan_file(path: Path) -> list[str]:
 
 def scan_tree(root: Path) -> list[str]:
     findings: list[str] = []
-    for path in root.rglob("*"):
+    try:
+        listing = subprocess.run(
+            ["git", "-C", str(root), "ls-files", "--cached", "--others", "--exclude-standard"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        listing = None
+    paths = (
+        [root / relative for relative in listing.stdout.splitlines()]
+        if listing is not None and listing.returncode == 0
+        else list(root.rglob("*"))
+    )
+    for path in paths:
         if not path.is_file() or any(part in SKIP_DIRS for part in path.parts):
             continue
         if path.suffix.lower() not in TEXT_SUFFIXES and path.name not in {"Dockerfile", ".gitignore"}:

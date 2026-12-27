@@ -4,7 +4,7 @@ An open-source agent skill that turns a plain-language Telegram bot request into
 
 ## Implementation status
 
-The repository now includes a deterministic request planner, capability and hosting checks, a raw Bot API Python starter with inline/reply keyboards and rich-message helpers, a grammY webhook Worker starter for Cloudflare, and a plain JavaScript starter for Telegram Serverless. Research, planner, and all three template test suites are wired into CI. This is an early implementation and is not yet a complete multi-language bot builder. Mini Apps are intentionally deferred from v1.
+The repository includes a deterministic request planner, capability and hosting checks, a Python VPS/container starter, a grammY Cloudflare Worker starter, and a plain JavaScript Telegram Serverless starter. All three starters demonstrate inline callbacks, reply keyboards, rich-message buttons, conservative rich-payload checks, and callback-linked ephemeral responses. Research, planner, and template checks are wired into CI. This remains an early implementation and is not yet a complete multi-language bot builder. Mini Apps are intentionally deferred from v1.
 
 ## Start here
 

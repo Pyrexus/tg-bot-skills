@@ -33,6 +33,7 @@ def test_callback_is_acknowledged(tmp_path: Path) -> None:
     database.initialize()
     dispatch_update(client, database, {"update_id": 1, "callback_query": {"id": "abc", "data": "hello", "message": {"chat": {"id": 42}}}})
     client.answer_callback_query.assert_called_once_with("abc", "Received")
+    client.send_ephemeral_callback.assert_called_once_with("abc", "You pressed the inline button.")
 
 
 def test_menu_handler_uses_reply_keyboard(tmp_path: Path) -> None:
@@ -51,7 +52,8 @@ def test_rich_handler_uses_bounded_rich_button_payload(tmp_path: Path) -> None:
     call = client.send_hybrid_message.call_args
     assert call.kwargs["rich_supported"] is True
     buttons = call.args[1]["blocks"][2]["buttons"]
-    assert [button["style"] for button in buttons] == ["success", "danger"]
+    assert [button["style"] for button in buttons] == ["primary", "success", "danger", "link"]
+    assert all("callback_data" in button for button in buttons)
 
 
 def test_api_error_keeps_retry_after() -> None:
@@ -116,6 +118,20 @@ def test_rich_message_uses_raw_bot_api_parameter() -> None:
     client.send_rich_message(42, rich_message)
     assert session.post.call_args.args[0].endswith("/sendRichMessage")
     assert session.post.call_args.kwargs["json"] == {"chat_id": 42, "rich_message": rich_message}
+
+
+def test_ephemeral_callback_message_uses_callback_query_parameter() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    client.send_ephemeral_callback("callback-1", "Saved privately")
+    assert session.post.call_args.args[0].endswith("/sendMessage")
+    assert session.post.call_args.kwargs["json"] == {
+        "text": "Saved privately",
+        "ephemeral_message_parameters": {"callback_query_id": "callback-1"},
+    }
 
 
 def test_hybrid_message_uses_classic_fallback_when_rich_is_unavailable() -> None:

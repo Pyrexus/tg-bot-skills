@@ -1,4 +1,5 @@
 import { Bot, webhookCallback } from "grammy";
+import { replyKeyboardMarkup, sendEphemeralCallback, shopRichMessage, validateRichMessage } from "./ui.js";
 
 const WEBHOOK_PATH = "/telegram/webhook";
 
@@ -6,7 +7,41 @@ function createBot(token: string): Bot {
   const bot = new Bot(token);
 
   bot.command("start", async (ctx) => {
-    await ctx.reply("Welcome! Send me a message and I'll reply.");
+    await ctx.reply("Welcome! Use /menu or /rich.", {
+      reply_markup: { inline_keyboard: [[{ text: "Say hello", callback_data: "hello" }]] },
+    });
+  });
+
+  bot.command("menu", async (ctx) => {
+    await ctx.reply("Choose an option.", { reply_markup: replyKeyboardMarkup() });
+  });
+
+  bot.command("rich", async (ctx) => {
+    const richMessage = shopRichMessage();
+    const errors = validateRichMessage(richMessage);
+    if (errors.length) throw new Error(`Invalid rich-message payload: ${errors.join("; ")}`);
+    await ctx.replyWithRichMessage(richMessage);
+  });
+
+  bot.on("callback_query:data", async (ctx) => {
+    const replies: Record<string, string> = {
+      hello: "You pressed the inline button.",
+      details: "This is a safe demo product.",
+      "buy:1": "Purchase selected. Verify the order server-side before fulfillment.",
+      cancel: "Cancelled.",
+      more: "More details are available in the product description.",
+    };
+    const reply = replies[ctx.callbackQuery.data];
+    if (!reply) {
+      await ctx.answerCallbackQuery({ text: "This button is no longer available." });
+      return;
+    }
+    await ctx.answerCallbackQuery({ text: "Received" });
+    await sendEphemeralCallback(ctx.api, ctx.callbackQuery.id, reply);
+  });
+
+  bot.hears("Hide keyboard", async (ctx) => {
+    await ctx.reply("Keyboard closed.", { reply_markup: { remove_keyboard: true } });
   });
 
   bot.on("message:text", async (ctx) => {

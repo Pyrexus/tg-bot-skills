@@ -6,8 +6,8 @@ This starter uses the official HTTPS Bot API directly. That keeps newer methods 
 
 - Long polling with duplicate-update protection
 - `/start` and text-message handlers
-- Inline and reply keyboard examples with callback-query acknowledgement
-- Rich-message block and button helpers with success, danger, and callback-only link styles
+- Inline and reply keyboard examples with callback-query acknowledgement and callback-linked ephemeral responses
+- Rich-message block and button helpers demonstrating all four documented styles with callback actions
 - HTML-safe classic fallback and rich-message size checks
 - SQLite persistence boundary
 - `retry_after` and transient network retry handling

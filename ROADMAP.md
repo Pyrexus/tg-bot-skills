@@ -27,7 +27,7 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 ## Remaining build milestones
 
 20. Complete and validate library capability records and raw Bot API fallback helpers.
-21. Extend rich-message blocks, reply-keyboard and rich-button behavior to the other starters, then add ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
+21. [x] Extend rich-message buttons, reply-keyboard behavior, conservative payload validation, and callback-linked ephemeral replies to all three starters. Remaining feature work includes streaming, payment checks, and starter-specific persistence/migration coverage.
 22. Implement or explicitly defer the remaining language templates with maintenance evidence.
 23. Add maintained MTProto and TDLib paths with safe session handling.
 24. Add deployment templates for other supported managed platforms.
@@ -38,7 +38,7 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 
 - The three templates are starter projects. They do not yet implement every feature promised by the generated-project contract.
 - The template set is incomplete. Lower-priority language and client-API templates remain unimplemented.
-- Rich-message coverage, payments, streaming, migrations, eval automation, fresh-agent testing, and a full release report remain incomplete.
+- Streaming, payment flows, migration coverage, additional eval automation, fresh-agent testing, and a full release report remain incomplete. Rich-message examples and conservative validation now exist in all three starters, but exhaustive block-feature parity is not claimed. Ephemeral callback flows are unit-tested only and have not been verified live.
 - No template has made a live Telegram request because no bot credentials or test chat were supplied.
 
 ## Definition of done

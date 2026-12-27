@@ -13,17 +13,16 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
         data = callback.get("data")
         callback_replies = {
             "hello": "You pressed the inline button.",
+            "details": "This is a safe demo product.",
             "buy:1": "Purchase selected. Verify the order server-side before fulfillment.",
             "cancel": "Cancelled.",
+            "more": "More details are available in the product description.",
         }
         if data not in callback_replies:
             client.answer_callback_query(callback["id"], "This button is no longer available.")
             return
         client.answer_callback_query(callback["id"], "Received")
-        message = callback.get("message") or {}
-        chat = message.get("chat") or {}
-        if chat.get("id") is not None:
-            client.send_message(chat["id"], callback_replies[data])
+        client.send_ephemeral_callback(callback["id"], callback_replies[data])
         return
 
     message = update.get("message") or {}
@@ -49,8 +48,10 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
                 {"type": "heading", "size": 2, "text": "Shop"},
                 {"type": "paragraph", "text": "Rich message buttons support semantic styles."},
                 {"type": "buttons", "buttons": [
+                    {"text": "Details", "style": "primary", "callback_data": "details"},
                     {"text": "Buy", "style": "success", "callback_data": "buy:1"},
                     {"text": "Cancel", "style": "danger", "callback_data": "cancel"},
+                    {"text": "More", "style": "link", "callback_data": "more"},
                 ]},
             ]
         }

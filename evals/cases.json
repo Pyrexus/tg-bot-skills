@@ -55,11 +55,19 @@
       "project_checks": [
         {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def call(", "retry_after", "type(exc).__name__"], "excludes": ["print(exc)"]},
         {"file": "templates/python/src/telegram_bot/rich_messages.py", "contains": ["MAX_TEXT_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_MEDIA", "MAX_TABLE_COLUMNS", "BUTTON_STYLES", "link style is only allowed for callback buttons"]},
-        {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def send_reply_keyboard(", "def send_rich_message(", "def send_hybrid_message("]},
+        {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def send_reply_keyboard(", "def send_rich_message(", "def send_hybrid_message(", "def send_ephemeral_callback("]},
         {"file": "templates/python/.env.example", "contains": ["BOT_TOKEN="], "excludes": ["123456:"]},
         {"file": "templates/python/tests/test_template.py", "contains": ["request_errors_do_not_leak_bot_token", "secret-token" ]},
         {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["TELEGRAM_WEBHOOK_SECRET", "X-Telegram-Bot-Api-Secret-Token"], "excludes": ["console.log(env.BOT_TOKEN)"]},
-        {"file": "templates/telegram-serverless/README.md", "contains": ["No database schema is included", "has not been deployed or run against a live bot"]},
+        {"file": "templates/typescript-cloudflare/src/ui.ts", "contains": ["MAX_TEXT_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_MEDIA", "MAX_TABLE_COLUMNS", "BUTTON_STYLES", "validateRichMessage"]},
+        {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["bot.command(\"menu\"", "bot.command(\"rich\"", "ctx.replyWithRichMessage", "remove_keyboard", "callback_query:data", "sendEphemeralCallback"]},
+        {"file": "templates/typescript-cloudflare/src/ui.ts", "contains": ["sendMessageEphemeralForCallback"]},
+        {"file": "templates/typescript-cloudflare/test/ui.test.ts", "contains": ["semantic success and danger buttons", "UTF-8 bytes", "nesting levels", "reply keyboard"]},
+        {"file": "templates/telegram-serverless/tgcloud/lib/messages.js", "contains": ["MAX_RICH_TEXT_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_MEDIA", "MAX_TABLE_COLUMNS", "BUTTON_STYLES", "validateRichMessage", "replyKeyboardMarkup"]},
+        {"file": "templates/telegram-serverless/tgcloud/handlers/message.js", "contains": ["api.sendRichMessage", "rich_message", "reply_markup"]},
+        {"file": "templates/telegram-serverless/tgcloud/handlers/callback_query.js", "contains": ["api.sendMessage", "ephemeral_message_parameters", "callback_query_id"]},
+        {"file": "templates/telegram-serverless/test/messages.test.js", "contains": ["rich-message validation enforces", "reply keyboard options", "semantic buttons"]},
+        {"file": "templates/telegram-serverless/README.md", "contains": ["/menu", "/rich", "No database schema is included", "has not been deployed or run against a live bot"]},
         {"file": "references/rich-messages.md", "contains": ["fallback", "block count", "custom emoji"]},
         {"file": "references/safety-and-quality.md", "contains": ["payment", "mass adding", "retry_after"]}
       ]

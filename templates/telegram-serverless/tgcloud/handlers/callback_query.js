@@ -10,7 +10,10 @@ export default async function (callbackQuery) {
     text: reply.notice,
   });
 
-  if (reply.text && reply.chatId !== undefined && reply.chatId !== null) {
-    await api.sendMessage({ chat_id: reply.chatId, text: reply.text });
+  if (reply.text) {
+    await api.sendMessage({
+      text: reply.text,
+      ephemeral_message_parameters: { callback_query_id: reply.queryId },
+    });
   }
 }

@@ -103,6 +103,22 @@ class SecretScanTests(unittest.TestCase):
         self.assertIn("possible Telegram bot token", flagged.stdout)
         self.assertNotIn(token, flagged.stdout)
 
+    def test_local_codex_session_exports_are_excluded_from_scan(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", str(root)], capture_output=True, check=True)
+            (root / ".gitignore").write_text("codex-session-*.md\n", encoding="utf-8")
+            session = root / "codex-session-local.md"
+            token = "123456" + ":" + ("A" * 24)
+            session.write_text(f"Captured test output {token}\n", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_secrets.py"), "--root", str(root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,8 +11,9 @@ This file is the starting point for the next agent session. It is also kept curr
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
 - Phase 2 implementation: planner, capability checker, Python VPS/container starter, Cloudflare TypeScript starter, and Telegram Serverless JavaScript starter are present
-- Current local checks: root suite 31 passed, Python template 13 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed, secret scan passed
-- Eval harness includes eight planner cases and one starter-project quality/safety case with repository path containment. The quality case now checks Python rich-message size/button validation and keyboard transport helpers.
+- Current local checks: root suite 32 passed, Python template 14 passed, TypeScript Worker 9 passed, Serverless template 10 passed, research validator passed, secret scan passed, and all nine eval cases passed
+- Eval harness includes eight planner cases and one starter-project quality/safety case with repository path containment. It checks Python, TypeScript Worker, and Serverless rich-message size/button validation and keyboard transport evidence.
+- All three starters demonstrate inline callbacks, reply keyboards, a structured rich-message button example, and callback-linked ephemeral replies. Local tests cover payload bounds and supported actions. Ephemeral delivery has not been tested live.
 - Secret scan: common Telegram, GitHub, AWS, and private-key patterns with value-redacted findings
 - CI covers the same checks, including Python package installation and compile check
 - Mini Apps: deferred from v1
@@ -30,7 +31,7 @@ This file is the starting point for the next agent session. It is also kept curr
 
 ## Exact next step
 
-Extend the Python rich-message and keyboard support to the other starters, then add feature-specific implementation and generated-project checks for ephemeral responses, streaming, payments, persistence, and migrations. The current eval suite checks planner decisions and selected starter-project evidence. It does not establish that the templates implement every promised feature.
+Add streaming, payment-flow, persistence, and migration implementation where supported, then add generated-project checks for those features. The current eval suite checks planner decisions and selected starter-project evidence. It does not establish that the templates implement every promised feature, and none of the starters has been deployed against a live bot.
 
 ## Known open questions
 
