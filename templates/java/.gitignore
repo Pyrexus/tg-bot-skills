@@ -1,0 +1,7 @@
+.env
+.gradle/
+build/
+data/
+*.db
+*.sqlite*
+*.log
