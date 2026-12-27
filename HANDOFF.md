@@ -11,10 +11,11 @@ This file is the starting point for the next agent session. It is also kept curr
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
 - Phase 2 implementation: planner, capability checker, Python VPS/container starter, Cloudflare TypeScript starter, and Telegram Serverless JavaScript starter are present
-- Current local checks: root suite 33 passed, Python template 14 passed, TypeScript Worker 9 passed, Serverless template 10 passed, research validator passed, secret scan passed, and all nine eval cases passed
+- Current local checks: root suite 33 passed, Python template 16 passed, TypeScript Worker 9 passed, Serverless template 10 passed, research validator passed, secret scan passed, and all nine eval cases passed
 - Eval harness includes eight planner cases and one starter-project quality/safety case with repository path containment. It checks Python, TypeScript Worker, and Serverless rich-message size/button validation and keyboard transport evidence.
 - All three starters demonstrate inline callbacks, reply keyboards, a structured rich-message button example, and callback-linked ephemeral replies. Local tests cover payload bounds and supported actions. Ephemeral delivery has not been tested live.
 - Every planner-selected Bot API and client-API language route now resolves to a capability record. Several library API and rich-block claims remain explicitly unverified, so route validation is not proof of template support.
+- The Python SQLite starter has a versioned migration table with an idempotent initial migration, including adoption of an existing users table.
 - Secret scan: common Telegram, GitHub, AWS, and private-key patterns with value-redacted findings
 - CI covers the same checks, including Python package installation and compile check
 - Mini Apps: deferred from v1

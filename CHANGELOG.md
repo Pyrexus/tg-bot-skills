@@ -6,6 +6,7 @@
 - Expanded starter-project quality evals to check rich-message and keyboard evidence across all three templates.
 - Excluded locally saved Codex conversation exports from Git and repository secret scans.
 - Added missing capability records for two planner-selected library routes and regression coverage for all Bot API and client-API language routes.
+- Added an idempotent versioned migration runner to the Python SQLite starter.
 
 ## Unreleased
 

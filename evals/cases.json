@@ -56,6 +56,7 @@
         {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def call(", "retry_after", "type(exc).__name__"], "excludes": ["print(exc)"]},
         {"file": "templates/python/src/telegram_bot/rich_messages.py", "contains": ["MAX_TEXT_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_MEDIA", "MAX_TABLE_COLUMNS", "BUTTON_STYLES", "link style is only allowed for callback buttons"]},
         {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def send_reply_keyboard(", "def send_rich_message(", "def send_hybrid_message(", "def send_ephemeral_callback("]},
+        {"file": "templates/python/src/telegram_bot/db.py", "contains": ["schema_migrations", "def _migrations(", "INSERT INTO schema_migrations"]},
         {"file": "templates/python/.env.example", "contains": ["BOT_TOKEN="], "excludes": ["123456:"]},
         {"file": "templates/python/tests/test_template.py", "contains": ["request_errors_do_not_leak_bot_token", "secret-token" ]},
         {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["TELEGRAM_WEBHOOK_SECRET", "X-Telegram-Bot-Api-Secret-Token"], "excludes": ["console.log(env.BOT_TOKEN)"]},

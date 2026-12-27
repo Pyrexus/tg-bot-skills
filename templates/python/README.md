@@ -9,7 +9,7 @@ This starter uses the official HTTPS Bot API directly. That keeps newer methods 
 - Inline and reply keyboard examples with callback-query acknowledgement and callback-linked ephemeral responses
 - Rich-message block and button helpers demonstrating all four documented styles with callback actions
 - HTML-safe classic fallback and rich-message size checks
-- SQLite persistence boundary
+- SQLite persistence boundary with versioned, idempotent schema migrations
 - `retry_after` and transient network retry handling
 - `.env.example`, Dockerfile, tests, and structured logging
 
@@ -43,6 +43,7 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" telegram-bot
 
 - Add feature handlers in `src/telegram_bot/handlers.py`.
 - Put durable state behind `Database` in `src/telegram_bot/db.py`.
+- Add new schema steps as increasing versions in `Database._migrations()`. Initialization applies each version once inside a SQLite transaction.
 - Add new Bot API methods through `BotClient.call` in `src/telegram_bot/api.py`.
 - Validate callback payloads and admin rights before adding privileged actions.
 - `send_hybrid_message` uses its explicit `rich_supported` capability flag. This sample does not detect the recipient's Telegram client capabilities automatically.

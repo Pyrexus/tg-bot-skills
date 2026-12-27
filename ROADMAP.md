@@ -38,7 +38,7 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 
 - The three templates are starter projects. They do not yet implement every feature promised by the generated-project contract.
 - The template set is incomplete. Lower-priority language and client-API templates remain unimplemented.
-- Streaming, payment flows, migration coverage, additional eval automation, fresh-agent testing, and a full release report remain incomplete. Rich-message examples and conservative validation now exist in all three starters, but exhaustive block-feature parity is not claimed. Ephemeral callback flows are unit-tested only and have not been verified live.
+- Streaming, payment flows, migration coverage outside the Python SQLite starter, additional eval automation, fresh-agent testing, and a full release report remain incomplete. Rich-message examples and conservative validation now exist in all three starters, but exhaustive block-feature parity is not claimed. Ephemeral callback flows are unit-tested only and have not been verified live.
 - No template has made a live Telegram request because no bot credentials or test chat were supplied.
 
 ## Definition of done

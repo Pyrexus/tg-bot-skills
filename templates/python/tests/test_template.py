@@ -1,3 +1,4 @@
+import sqlite3
 from pathlib import Path
 from unittest.mock import Mock
 import requests
@@ -17,6 +18,30 @@ def test_start_handler_sends_welcome(tmp_path: Path) -> None:
     dispatch_update(client, database, {"update_id": 1, "message": {"chat": {"id": 42}, "from": {"id": 7}, "text": "/start"}})
     client.send_message.assert_called_once()
     assert "Welcome" in client.send_message.call_args.args[1]
+
+
+def test_database_migrations_are_versioned_and_idempotent(tmp_path: Path) -> None:
+    database_path = tmp_path / "data" / "bot.sqlite3"
+    database = Database(str(database_path))
+    database.initialize()
+    database.initialize()
+
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,)]
+        assert connection.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'"
+        ).fetchone() == ("users",)
+
+
+def test_database_migration_adopts_existing_users_table(tmp_path: Path) -> None:
+    database_path = tmp_path / "legacy.sqlite3"
+    with sqlite3.connect(database_path) as connection:
+        connection.execute(
+            "CREATE TABLE users (user_id INTEGER PRIMARY KEY, first_seen TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
+        )
+    Database(str(database_path)).initialize()
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,)]
 
 
 def test_text_is_html_escaped(tmp_path: Path) -> None:
