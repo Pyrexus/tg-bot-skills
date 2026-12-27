@@ -34,7 +34,7 @@ class BotClient:
                     # which contains the bot token. Keep diagnostics secret-safe.
                     raise TelegramApiError(
                         f"Telegram request failed ({type(exc).__name__})"
-                    ) from exc
+                    ) from None
                 time.sleep(min(2**attempt, 8))
                 continue
             if data.get("ok"):

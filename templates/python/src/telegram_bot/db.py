@@ -142,23 +142,25 @@ class Database:
     def set_order_status(self, order_id: int, status: str, *, actor_user_id: int | None = None, owner_id: int | None = None) -> bool:
         if status not in {"confirmed", "cancelled", "fulfilled"}:
             raise ValueError("Unsupported order status")
+        if type(actor_user_id) is not int or actor_user_id <= 0:
+            return False
+        if status == "fulfilled" and (type(owner_id) is not int or actor_user_id != owner_id):
+            return False
+        # Check ownership and prior status in the same write, including under concurrent callbacks.
+        guard = "status = 'confirmed'" if status == "fulfilled" else "status = 'pending' AND buyer_user_id = ?"
+        parameters = (status, order_id) if status == "fulfilled" else (status, order_id, actor_user_id)
         with sqlite3.connect(self.path) as connection:
-            row = connection.execute("SELECT buyer_user_id, status FROM orders WHERE order_id = ?", (order_id,)).fetchone()
-            if row is None or (status == "fulfilled" and actor_user_id != owner_id):
-                return False
-            if status in {"confirmed", "cancelled"} and actor_user_id != row[0]:
-                return False
-            transitions = {"pending": {"confirmed", "cancelled"}, "confirmed": {"fulfilled"}}
-            if status not in transitions.get(row[1], set()):
-                return False
             timestamp_column = {"confirmed": "confirmed_at", "cancelled": "cancelled_at", "fulfilled": "fulfilled_at"}[status]
-            connection.execute(f"UPDATE orders SET status = ?, {timestamp_column} = CURRENT_TIMESTAMP WHERE order_id = ?", (status, order_id))
-            return True
+            result = connection.execute(
+                f"UPDATE orders SET status = ?, {timestamp_column} = CURRENT_TIMESTAMP WHERE order_id = ? AND {guard}",
+                parameters,
+            )
+            return result.rowcount == 1
 
     def list_orders(self, *, statuses: tuple[str, ...] = ("pending", "confirmed")) -> list[dict[str, object]]:
         placeholders = ",".join("?" for _ in statuses)
         with sqlite3.connect(self.path) as connection:
             connection.row_factory = sqlite3.Row
             return [dict(row) for row in connection.execute(
-                f"SELECT * FROM orders WHERE status IN ({placeholders}) ORDER BY order_id", statuses
+                f"SELECT * FROM orders WHERE status IN ({placeholders}) ORDER BY order_id LIMIT 10", statuses
             )]

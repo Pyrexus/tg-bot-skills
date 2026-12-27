@@ -4,7 +4,8 @@ import logging
 import signal
 from typing import Any
 
-from .api import BotClient
+from .api import BotClient, TelegramApiError
+import time
 from .config import Settings
 from .db import Database
 from .handlers import dispatch_update
@@ -29,10 +30,18 @@ def run() -> None:
     offset: int | None = None
     logger.info("bot started with long polling")
     while not stopped:
-        for update in client.get_updates(offset, settings.poll_timeout_seconds):
+        try:
+            updates = client.get_updates(offset, settings.poll_timeout_seconds)
+        except TelegramApiError as exc:
+            logger.warning("Polling failed (code %s)", exc.error_code)
+            if exc.error_code in {401, 404, 409}:
+                raise SystemExit("Check the bot token and ensure only one poller is running.") from None
+            time.sleep(max(1, exc.retry_after or 5))
+            continue
+        for update in updates:
             offset = int(update["update_id"]) + 1
             try:
                 dispatch_update(client, database, update, mode=settings.bot_mode, owner_id=settings.owner_id)
-            except Exception:
-                logger.exception("update handling failed", extra={"update_id": update.get("update_id")})
+            except Exception as exc:
+                logger.error("Update %s failed (%s)", update.get("update_id"), type(exc).__name__)
     logger.info("bot stopped")

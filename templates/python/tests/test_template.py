@@ -202,8 +202,29 @@ def test_marketplace_owner_only_lists_and_fulfills(tmp_path: Path) -> None:
     client.send_message.assert_called_once_with(7, "Owner access is required.")
     owner_client = Mock()
     dispatch_marketplace_update(owner_client, database, private_message(99, "/orders"), owner_id=99)
+    owner_client.send_message.assert_called_once_with(99, "No confirmed orders.")
+    assert database.set_order_status(order_id, "confirmed", actor_user_id=7)
+    assert not database.set_order_status(order_id, "fulfilled")
+    dispatch_marketplace_update(owner_client, database, private_message(99, "/orders"), owner_id=99)
     assert f"Fulfill" in str(owner_client.send_message.call_args)
-    assert database.get_order(order_id)["status"] == "pending"
+    callback = {"callback_query": {
+        "id": "cb", "from": {"id": 99}, "data": f"market:fulfill:{order_id}",
+        "message": {"chat": {"id": 99, "type": "private"}},
+    }}
+    for _ in range(2):
+        dispatch_marketplace_update(owner_client, database, callback, owner_id=99)
+    assert database.get_order(order_id)["status"] == "fulfilled"
+    assert [call.args[0] for call in owner_client.send_message.call_args_list] == [99, 99, 7]
+
+
+@pytest.mark.parametrize("data", ["market:confirm:-1", "market:order:1:2", "market:item:1x", "market:fulfill:" + "1" * 50])
+def test_malformed_marketplace_actions_fail_closed(tmp_path: Path, data: str) -> None:
+    client, database = Mock(), make_marketplace(tmp_path)
+    dispatch_marketplace_update(client, database, {"callback_query": {
+        "id": "cb", "from": {"id": 7}, "data": data, "message": {"chat": {"id": 7, "type": "private"}},
+    }}, owner_id=99)
+    client.answer_callback_query.assert_called_once_with("cb", "Unknown marketplace action")
+    assert not database.list_orders()
 
 
 def test_marketplace_ignores_group_orders(tmp_path: Path) -> None:

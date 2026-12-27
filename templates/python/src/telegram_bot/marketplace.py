@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from html import escape
 from typing import Any
 
@@ -21,7 +22,7 @@ def dispatch_marketplace_update(client: BotClient, database: Database, update: d
     if callback:
         callback_id = str(callback.get("id", ""))
         raw_user_id = (callback.get("from") or {}).get("id")
-        if raw_user_id is None:
+        if type(raw_user_id) is not int or raw_user_id <= 0 or not callback_id:
             client.answer_callback_query(callback_id, "This action is unavailable")
             return
         user_id = int(raw_user_id)
@@ -32,6 +33,9 @@ def dispatch_marketplace_update(client: BotClient, database: Database, update: d
             client.answer_callback_query(callback_id, "Use the marketplace in a private chat")
             return
         data = str(callback.get("data") or "")
+        if chat_id != user_id or not re.fullmatch(r"market:(?:item|order|confirm|cancel|fulfill):[1-9][0-9]{0,14}", data):
+            client.answer_callback_query(callback_id, "Unknown marketplace action")
+            return
         if data.startswith("market:item:"):
             fruit = database.get_fruit(int(data.rsplit(":", 1)[1]))
             if fruit and chat_id is not None:
@@ -60,7 +64,10 @@ def dispatch_marketplace_update(client: BotClient, database: Database, update: d
         if data.startswith("market:fulfill:"):
             raw_id = data.rsplit(":", 1)[1]
             changed = _is_owner(user_id, owner_id) and database.set_order_status(int(raw_id), "fulfilled", actor_user_id=user_id, owner_id=owner_id)
-            client.answer_callback_query(callback_id, "Fulfilled" if changed else "Owner access required")
+            client.answer_callback_query(callback_id, "Fulfilled" if changed else "Order cannot be fulfilled")
+            if changed:
+                order = database.get_order(int(raw_id))
+                client.send_message(int(order["chat_id"]), f"Your order #{raw_id} is ready for pickup. Please pay cash at pickup.")
             return
         client.answer_callback_query(callback_id, "Unknown marketplace action")
         return
@@ -87,22 +94,25 @@ def dispatch_marketplace_update(client: BotClient, database: Database, update: d
         if not _is_owner(int(user_id), owner_id):
             client.send_message(chat_id, "Owner access is required.")
             return
-        orders = database.list_orders()
+        orders = database.list_orders(statuses=("confirmed",))
         if not orders:
-            client.send_message(chat_id, "No open orders.")
+            client.send_message(chat_id, "No confirmed orders.")
             return
+        lines = ["<b>Confirmed pickup orders</b>"]
+        buttons = []
         for order in orders:
             total = int(order["unit_price_cents"]) * int(order["quantity"])
-            client.send_message(chat_id, f"Order #{order['order_id']} - {escape(str(order['fruit_name']))} x{order['quantity']} - {money(total)} - {order['status']}", {"inline_keyboard": [[{"text": "Fulfill", "callback_data": f"market:fulfill:{order['order_id']}"}]]})
+            lines.append(f"Order #{order['order_id']} - {escape(str(order['fruit_name']))} x{order['quantity']} - {money(total)}")
+            buttons.append([{"text": f"Fulfill #{order['order_id']}", "style": "success", "callback_data": f"market:fulfill:{order['order_id']}"}])
+        client.send_message(chat_id, "\n".join(lines), {"inline_keyboard": buttons})
     elif text.startswith("/fulfill "):
         if not _is_owner(int(user_id), owner_id):
             client.send_message(chat_id, "Owner access is required.")
             return
-        try:
-            order_id = int(text.split(maxsplit=1)[1])
-        except ValueError:
+        if not re.fullmatch(r"/fulfill\s+[1-9][0-9]{0,14}", text):
             client.send_message(chat_id, "Usage: /fulfill ORDER_ID")
             return
+        order_id = int(text.split(maxsplit=1)[1])
         order = database.get_order(order_id)
         if order and database.set_order_status(order_id, "fulfilled", actor_user_id=int(user_id), owner_id=owner_id):
             client.send_message(chat_id, f"Order #{order_id} fulfilled.")
