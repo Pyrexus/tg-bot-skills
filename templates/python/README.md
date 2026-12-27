@@ -8,10 +8,13 @@ This starter uses the official HTTPS Bot API directly. That keeps newer methods 
 - `/start` and text-message handlers
 - Inline and reply keyboard examples with callback-query acknowledgement and callback-linked ephemeral responses
 - Rich-message block and button helpers demonstrating all four documented styles with callback actions
+- A demo Telegram Stars invoice for digital goods, with invoice checks at checkout and again before storing each receipt once
+- A bounded `/stream` example that sends throttled draft previews in private chats. Other chats receive only the final message.
 - HTML-safe classic fallback and rich-message size checks
 - SQLite persistence boundary with versioned, idempotent schema migrations
 - `retry_after` and transient network retry handling
 - `.env.example`, Dockerfile, tests, and structured logging
+- An opt-in physical fruit pickup marketplace mode with SQLite orders, buyer confirm/cancel, and owner-only order listing/fulfillment
 
 ## Run locally
 
@@ -46,6 +49,9 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" telegram-bot
 - Add new schema steps as increasing versions in `Database._migrations()`. Initialization applies each version once inside a SQLite transaction.
 - Add new Bot API methods through `BotClient.call` in `src/telegram_bot/api.py`.
 - Validate callback payloads and admin rights before adding privileged actions.
+- `/buy` is a digital-goods Stars demonstration. It validates the exact invoice payload, XTR currency, and amount before approval, then records each Telegram charge once. It does not deliver a product or implement refunds. Physical goods need an external provider integration and its own verified webhook flow.
+- `/stream` is a fixed demonstration with a 3,200-character output ceiling and at most four draft updates, spaced by 500 ms. Draft previews are temporary. The final `sendMessage` call creates the persistent chat message. A real AI provider needs its own timeout, cancellation, rate, and cost controls.
+- Set `BOT_MODE=marketplace` and a numeric `OWNER_ID` to enable the physical fruit pickup example. Customers use `/fruits`, select a product, and confirm or cancel an order. Orders persist in SQLite and are marked fulfilled only by the configured owner through `/orders` or `/fulfill ORDER_ID`. This example records a cash amount for pickup and never charges money or calls a payment API. Marketplace mode routes all updates through the marketplace handlers and does not expose the demo invoice, rich-message, or streaming commands.
 - `send_hybrid_message` uses its explicit `rich_supported` capability flag. This sample does not detect the recipient's Telegram client capabilities automatically.
 
 The template has not performed a live Telegram request. Local tests validate payload shape and limit checks, not Telegram's full server schema or recipient-client rendering. Run the local tests first, then test with a disposable bot token in a private chat.

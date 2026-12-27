@@ -32,7 +32,7 @@ def run() -> None:
         for update in client.get_updates(offset, settings.poll_timeout_seconds):
             offset = int(update["update_id"]) + 1
             try:
-                dispatch_update(client, database, update)
+                dispatch_update(client, database, update, mode=settings.bot_mode, owner_id=settings.owner_id)
             except Exception:
                 logger.exception("update handling failed", extra={"update_id": update.get("update_id")})
     logger.info("bot stopped")

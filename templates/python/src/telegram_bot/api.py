@@ -48,7 +48,10 @@ class BotClient:
         raise TelegramApiError("Telegram request exhausted retry attempts")
 
     def get_updates(self, offset: int | None, timeout: int) -> list[dict[str, Any]]:
-        payload: dict[str, Any] = {"timeout": timeout, "allowed_updates": ["message", "callback_query"]}
+        payload: dict[str, Any] = {
+            "timeout": timeout,
+            "allowed_updates": ["message", "callback_query", "pre_checkout_query"],
+        }
         if offset is not None:
             payload["offset"] = offset
         return self.call("getUpdates", payload)
@@ -58,6 +61,35 @@ class BotClient:
         if reply_markup:
             payload["reply_markup"] = reply_markup
         return self.call("sendMessage", payload)
+
+    def send_message_draft(self, chat_id: int | str, draft_id: int, text: str) -> Any:
+        if not 0 <= draft_id <= 2_147_483_647:
+            raise ValueError("Draft ID must be between 0 and 2147483647")
+        if not text or len(text) > 4096:
+            raise ValueError("Draft text must contain 1 to 4096 characters")
+        return self.call("sendMessageDraft", {
+            "chat_id": chat_id,
+            "draft_id": draft_id,
+            "text": text,
+        })
+
+    def stream_text(self, chat_id: int | str, draft_id: int, text: str) -> Any:
+        max_output_chars = 3200
+        max_draft_chars = 800
+        min_update_interval_seconds = 0.5
+        if not text or len(text) > max_output_chars:
+            raise ValueError(f"Stream output must contain 1 to {max_output_chars} characters")
+        if not 0 <= draft_id <= 2_147_483_647:
+            raise ValueError("Draft ID must be between 0 and 2147483647")
+
+        chunks = [text[index:index + max_draft_chars] for index in range(0, len(text), max_draft_chars)]
+        preview = ""
+        for index, chunk in enumerate(chunks):
+            preview += chunk
+            if index:
+                time.sleep(min_update_interval_seconds)
+            self.send_message_draft(chat_id, draft_id, preview)
+        return self.send_message(chat_id, text)
 
     def send_reply_keyboard(
         self,
@@ -117,3 +149,24 @@ class BotClient:
             "text": text,
             "ephemeral_message_parameters": {"callback_query_id": callback_query_id},
         })
+
+    def send_stars_invoice(self, chat_id: int | str, payload: str, title: str, description: str, amount: int) -> Any:
+        if not payload or len(payload.encode("utf-8")) > 128:
+            raise ValueError("Invoice payload must contain 1 to 128 UTF-8 bytes")
+        if amount < 1:
+            raise ValueError("Invoice amount must be positive")
+        return self.call("sendInvoice", {
+            "chat_id": chat_id,
+            "title": title,
+            "description": description,
+            "payload": payload,
+            "provider_token": "",
+            "currency": "XTR",
+            "prices": [{"label": title, "amount": amount}],
+        })
+
+    def answer_pre_checkout_query(self, query_id: str, ok: bool, error_message: str | None = None) -> Any:
+        payload: dict[str, Any] = {"pre_checkout_query_id": query_id, "ok": ok}
+        if error_message and not ok:
+            payload["error_message"] = error_message
+        return self.call("answerPreCheckoutQuery", payload)

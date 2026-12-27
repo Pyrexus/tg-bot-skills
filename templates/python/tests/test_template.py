@@ -1,13 +1,16 @@
 import sqlite3
 from pathlib import Path
 from unittest.mock import Mock
+from unittest.mock import patch
 import requests
+import pytest
 
 from telegram_bot.api import TelegramApiError
 from telegram_bot.api import BotClient
 from telegram_bot.config import Settings
 from telegram_bot.db import Database
 from telegram_bot.handlers import dispatch_update
+from telegram_bot.marketplace import dispatch_marketplace_update
 from telegram_bot.rich_messages import validate_input_rich_message
 
 
@@ -27,7 +30,7 @@ def test_database_migrations_are_versioned_and_idempotent(tmp_path: Path) -> Non
     database.initialize()
 
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,)]
+        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
         assert connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'"
         ).fetchone() == ("users",)
@@ -41,7 +44,17 @@ def test_database_migration_adopts_existing_users_table(tmp_path: Path) -> None:
         )
     Database(str(database_path)).initialize()
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,)]
+        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
+
+
+def test_stars_payment_migration_is_versioned_and_idempotent(tmp_path: Path) -> None:
+    database_path = tmp_path / "payments.sqlite3"
+    database = Database(str(database_path))
+    database.initialize()
+    database.initialize()
+    with sqlite3.connect(database_path) as connection:
+        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
+        assert connection.execute("PRAGMA table_info(star_payments)").fetchall()
 
 
 def test_text_is_html_escaped(tmp_path: Path) -> None:
@@ -116,6 +129,230 @@ def test_settings_require_a_non_placeholder_token(monkeypatch) -> None:
         assert "BOT_TOKEN is required" in str(error)
     else:
         raise AssertionError("placeholder token must not be accepted")
+
+
+def make_marketplace(tmp_path: Path) -> Database:
+    database = Database(str(tmp_path / "marketplace.sqlite3"))
+    database.initialize()
+    return database
+
+
+def private_message(user_id: int, text: str) -> dict:
+    return {"message": {"from": {"id": user_id}, "chat": {"id": user_id, "type": "private"}, "text": text}}
+
+
+def test_marketplace_mode_keeps_demo_commands_out(tmp_path: Path) -> None:
+    client, database = Mock(), make_marketplace(tmp_path)
+    dispatch_update(client, database, private_message(7, "/buy"), mode="marketplace", owner_id=99)
+    dispatch_update(client, database, private_message(7, "/stream"), mode="marketplace", owner_id=99)
+    dispatch_update(client, database, private_message(7, "/rich"), mode="marketplace", owner_id=99)
+    client.send_stars_invoice.assert_not_called()
+    client.stream_text.assert_not_called()
+    client.send_hybrid_message.assert_not_called()
+    assert all("Catalog" in call.args[1] or "fruits" in call.args[1].lower() for call in client.send_message.call_args_list)
+
+
+def test_marketplace_order_flow_is_persistent_idempotent_and_cash_only(tmp_path: Path) -> None:
+    client, database = Mock(), make_marketplace(tmp_path)
+    dispatch_marketplace_update(client, database, private_message(7, "/fruits"), owner_id=99)
+    assert "cash" in client.send_message.call_args.args[1].lower()
+    assert "Apples" in str(client.send_message.call_args)
+
+    item_client = Mock()
+    dispatch_marketplace_update(item_client, database, {"callback_query": {
+        "id": "item-1", "from": {"id": 7}, "data": "market:item:1",
+        "message": {"chat": {"id": 7, "type": "private"}},
+    }}, owner_id=99)
+    item_client.answer_callback_query.assert_called_once()
+    assert "Order for pickup" in str(item_client.send_message.call_args)
+
+    first = database.create_order(7, 7, 1, "callback:order-1")
+    second = database.create_order(7, 7, 1, "callback:order-1")
+    assert first == second
+    order = database.get_order(first)
+    assert order["status"] == "pending"
+    assert database.set_order_status(first, "confirmed", actor_user_id=7, owner_id=99)
+    assert database.get_order(first)["status"] == "confirmed"
+    assert database.set_order_status(first, "fulfilled", actor_user_id=99, owner_id=99)
+    assert database.get_order(first)["status"] == "fulfilled"
+
+
+def test_marketplace_rejects_foreign_cancel_and_non_owner_fulfillment(tmp_path: Path) -> None:
+    database = make_marketplace(tmp_path)
+    order_id = database.create_order(7, 7, 1, "callback:order-2")
+    assert not database.set_order_status(order_id, "cancelled", actor_user_id=8, owner_id=99)
+    assert not database.set_order_status(order_id, "fulfilled", actor_user_id=7, owner_id=99)
+    assert database.get_order(order_id)["status"] == "pending"
+
+
+def test_marketplace_order_cancel_is_idempotent_and_terminal(tmp_path: Path) -> None:
+    database = make_marketplace(tmp_path)
+    order_id = database.create_order(7, 7, 2, "callback:order-3", quantity=2)
+    assert database.set_order_status(order_id, "cancelled", actor_user_id=7, owner_id=99)
+    assert not database.set_order_status(order_id, "cancelled", actor_user_id=7, owner_id=99)
+    assert not database.set_order_status(order_id, "confirmed", actor_user_id=7, owner_id=99)
+    assert database.get_order(order_id)["status"] == "cancelled"
+
+
+def test_marketplace_owner_only_lists_and_fulfills(tmp_path: Path) -> None:
+    database = make_marketplace(tmp_path)
+    order_id = database.create_order(7, 7, 1, "callback:order-4")
+    client = Mock()
+    dispatch_marketplace_update(client, database, private_message(7, "/orders"), owner_id=99)
+    client.send_message.assert_called_once_with(7, "Owner access is required.")
+    owner_client = Mock()
+    dispatch_marketplace_update(owner_client, database, private_message(99, "/orders"), owner_id=99)
+    assert f"Fulfill" in str(owner_client.send_message.call_args)
+    assert database.get_order(order_id)["status"] == "pending"
+
+
+def test_marketplace_ignores_group_orders(tmp_path: Path) -> None:
+    client, database = Mock(), make_marketplace(tmp_path)
+    dispatch_marketplace_update(client, database, {"message": {
+        "from": {"id": 7}, "chat": {"id": -7, "type": "group"}, "text": "/fruits",
+    }}, owner_id=99)
+    client.send_message.assert_not_called()
+    assert database.list_orders() == []
+
+
+def test_marketplace_ignores_group_callbacks(tmp_path: Path) -> None:
+    client, database = Mock(), make_marketplace(tmp_path)
+    dispatch_marketplace_update(client, database, {"callback_query": {
+        "id": "group-order", "from": {"id": 7}, "data": "market:order:1",
+        "message": {"chat": {"id": -7, "type": "group"}},
+    }}, owner_id=99)
+    client.answer_callback_query.assert_called_once_with("group-order", "Use the marketplace in a private chat")
+    client.send_message.assert_not_called()
+    assert database.list_orders() == []
+
+
+def test_marketplace_settings_require_owner_and_validate_mode(monkeypatch) -> None:
+    monkeypatch.setenv("BOT_TOKEN", "token")
+    monkeypatch.setenv("BOT_MODE", "marketplace")
+    monkeypatch.delenv("OWNER_ID", raising=False)
+    with pytest.raises(RuntimeError, match="OWNER_ID is required"):
+        Settings.from_env()
+    monkeypatch.setenv("BOT_MODE", "unknown")
+    with pytest.raises(RuntimeError, match="BOT_MODE must be"):
+        Settings.from_env()
+    monkeypatch.setenv("BOT_MODE", "marketplace")
+    monkeypatch.setenv("OWNER_ID", "not-a-number")
+    with pytest.raises(RuntimeError, match="OWNER_ID must be a numeric"):
+        Settings.from_env()
+
+
+def test_pre_checkout_accepts_only_expected_stars_invoice(tmp_path: Path) -> None:
+    client = Mock()
+    database = Database(str(tmp_path / "bot.sqlite3"))
+    database.initialize()
+    dispatch_update(client, database, {"pre_checkout_query": {
+        "id": "checkout-1", "invoice_payload": "demo-digital-item-v1", "currency": "XTR", "total_amount": 100,
+    }})
+    client.answer_pre_checkout_query.assert_called_once_with("checkout-1", True, None)
+
+
+def test_pre_checkout_rejects_tampered_amount(tmp_path: Path) -> None:
+    client = Mock()
+    database = Database(str(tmp_path / "bot.sqlite3"))
+    database.initialize()
+    dispatch_update(client, database, {"pre_checkout_query": {
+        "id": "checkout-2", "invoice_payload": "demo-digital-item-v1", "currency": "XTR", "total_amount": 1,
+    }})
+    client.answer_pre_checkout_query.assert_called_once_with("checkout-2", False, "This invoice is no longer valid.")
+
+
+def test_stars_success_is_persisted_once(tmp_path: Path) -> None:
+    client = Mock()
+    database = Database(str(tmp_path / "bot.sqlite3"))
+    database.initialize()
+    update = {"message": {"from": {"id": 7}, "successful_payment": {
+        "telegram_payment_charge_id": "charge-1", "invoice_payload": "demo-digital-item-v1",
+        "total_amount": 100, "currency": "XTR",
+    }}}
+    dispatch_update(client, database, update)
+    dispatch_update(client, database, update)
+    with sqlite3.connect(database.path) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM star_payments").fetchone() == (1,)
+    client.send_message.assert_called_once()
+
+
+@pytest.mark.parametrize("change", [
+    {"invoice_payload": "different-item"},
+    {"currency": "USD"},
+    {"total_amount": 1},
+    {"total_amount": 100.0},
+    {"telegram_payment_charge_id": " "},
+])
+def test_invalid_receipts_are_never_persisted(change: dict) -> None:
+    client, database = Mock(), Mock()
+    receipt = {
+        "telegram_payment_charge_id": "charge-1", "invoice_payload": "demo-digital-item-v1",
+        "total_amount": 100, "currency": "XTR", **change,
+    }
+    dispatch_update(client, database, {"message": {"from": {"id": 7}, "successful_payment": receipt}})
+    database.record_star_payment.assert_not_called()
+    client.send_message.assert_not_called()
+
+
+def test_stars_invoice_uses_xtr_without_provider_token() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": {"message_id": 1}}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    client.send_stars_invoice(42, "demo-digital-item-v1", "Demo", "Digital", 100)
+    assert session.post.call_args.args[0].endswith("/sendInvoice")
+    assert session.post.call_args.kwargs["json"]["currency"] == "XTR"
+    assert session.post.call_args.kwargs["json"]["provider_token"] == ""
+
+
+@pytest.mark.parametrize("chat_type", ["group", "supergroup", "channel", None])
+def test_stream_sends_only_final_message_outside_private_chat(chat_type: str | None) -> None:
+    client = Mock()
+    dispatch_update(client, Mock(), {"message": {"chat": {"id": -42, "type": chat_type}, "text": "/stream"}})
+    client.stream_text.assert_not_called()
+    client.send_message.assert_called_once()
+    assert client.send_message.call_args.args[0] == -42
+
+
+def test_stream_uses_message_id_for_private_drafts() -> None:
+    client = Mock()
+    dispatch_update(client, Mock(), {"message": {
+        "message_id": 88, "chat": {"id": 42, "type": "private"}, "text": "/stream",
+    }})
+    client.stream_text.assert_called_once()
+    assert client.stream_text.call_args.args[:2] == (42, 88)
+
+
+def test_stream_sends_bounded_drafts_then_persists_final_message() -> None:
+    session = Mock()
+    response = Mock()
+    response.json.return_value = {"ok": True, "result": True}
+    session.post.return_value = response
+    client = BotClient("token", retry_attempts=1, session=session)
+    text = "x" * 1700
+    with patch("telegram_bot.api.time.sleep") as sleep:
+        client.stream_text(42, 99, text)
+
+    calls = session.post.call_args_list
+    assert [call.args[0].rsplit("/", 1)[-1] for call in calls] == [
+        "sendMessageDraft", "sendMessageDraft", "sendMessageDraft", "sendMessage",
+    ]
+    assert [len(call.kwargs["json"]["text"]) for call in calls[:3]] == [800, 1600, 1700]
+    assert calls[-1].kwargs["json"]["text"] == text
+    assert sleep.call_count == 2
+
+
+def test_stream_rejects_oversize_output_without_sending() -> None:
+    session = Mock()
+    client = BotClient("token", retry_attempts=1, session=session)
+    try:
+        client.stream_text(42, 99, "x" * 3201)
+    except ValueError as error:
+        assert "3200 characters" in str(error)
+    else:
+        raise AssertionError("oversize output must be rejected")
+    session.post.assert_not_called()
 
 
 def test_reply_keyboard_builds_valid_reply_markup() -> None:
