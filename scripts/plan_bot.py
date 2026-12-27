@@ -12,14 +12,13 @@ import json
 import re
 import sys
 from dataclasses import asdict, dataclass, field
-from typing import Any
 
 
 HEAVY_FEATURES = {"pdf", "media_processing", "scheduled_jobs", "long_polling", "mtproto_session", "queue_worker"}
 CLIENT_TERMS = ("user account", "user-account", "mtproto", "telethon", "gramjs", "dialogs", "client api", "personal account")
 FEATURE_TERMS = {
     "pdf": ("pdf", "document generation", "invoice"),
-    "media_processing": ("video", "audio", "transcod", "image processing", "thumbnail"),
+    "media_processing": ("process video", "process audio", "transcod", "image processing", "thumbnail generation", "media processing"),
     "scheduled_jobs": ("schedule", "scheduled", "cron", "reminder", "daily", "weekly"),
     "moderation": ("moderation", "moderate", "ban", "kick", "group admin", "anti-spam"),
     "marketplace": ("marketplace", "shop", "store", "sell", "buy", "catalog", "fruit"),
@@ -66,6 +65,45 @@ class Plan:
 
 def normalize(value: str | None) -> str | None:
     return re.sub(r"\s+", " ", value.strip().lower()) if value else None
+
+
+def normalize_api_type(value: str | None) -> str | None:
+    value = normalize(value)
+    if not value:
+        return None
+    if any(term in value for term in ("client", "user account", "user-account", "mtproto", "personal account")):
+        return "client_api"
+    if any(term in value for term in ("bot api", "normal bot", "bot token")):
+        return "bot_api"
+    return value
+
+
+def normalize_hosting(value: str | None) -> str | None:
+    value = normalize(value)
+    if not value:
+        return None
+    if any(term in value for term in ("without vps", "no vps", "don't have a vps", "do not have a vps", "no server")):
+        return "no_vps"
+    if "cloudflare" in value or value in {"workers", "worker"}:
+        return "cloudflare_workers"
+    if "telegram serverless" in value or "tg serverless" in value:
+        return "telegram_serverless"
+    if value == "serverless":
+        return "serverless_unspecified"
+    if any(term in value for term in ("vps", "container", "docker", "server")):
+        return "vps_or_container"
+    return value
+
+
+def normalize_formatting(value: str | None) -> str:
+    value = normalize(value) or "hybrid"
+    if value.startswith("rich"):
+        return "rich"
+    if value.startswith("classic") or value in {"html", "markdown", "markdownv2"}:
+        return "classic"
+    if value.startswith("hybrid"):
+        return "hybrid"
+    return value
 
 
 def infer_features(request: str) -> list[str]:
@@ -120,20 +158,23 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     features = infer_features(text)
     feature_set = set(features)
 
-    explicit_client = normalize(answers.api_type) in {"client", "client_api", "user account", "user_account"}
+    selected_api = normalize_api_type(answers.api_type)
+    explicit_client = selected_api == "client_api"
     api_type = "client_api" if explicit_client or any(term in text.lower() for term in CLIENT_TERMS) else "bot_api"
     if "mtproto_session" not in feature_set and api_type == "client_api":
         features.append("mtproto_session")
         feature_set.add("mtproto_session")
 
     runtime = "long_running" if feature_set & HEAVY_FEATURES or api_type == "client_api" else "event_driven"
-    hosting = normalize(answers.hosting)
-    no_vps = hosting in {"no vps", "serverless", "cloudflare", "cloudflare workers", "telegram serverless"}
-    if hosting in {"cloudflare", "cloudflare workers", "workers"}:
+    hosting = normalize_hosting(answers.hosting)
+    no_vps = hosting in {"no_vps", "serverless_unspecified", "cloudflare_workers", "telegram_serverless"}
+    if hosting == "cloudflare_workers":
         deploy_target = "cloudflare_workers"
-    elif hosting in {"telegram serverless", "serverless"}:
+    elif hosting == "telegram_serverless":
         deploy_target = "telegram_serverless"
-    elif hosting in {"vps", "container", "docker", "server"}:
+    elif hosting == "serverless_unspecified":
+        deploy_target = "telegram_serverless" if (normalize(answers.language) or "") in {"javascript", "js", "node"} else "cloudflare_workers"
+    elif hosting == "vps_or_container":
         deploy_target = "vps_or_container"
     elif no_vps and runtime == "long_running":
         deploy_target = "cloudflare_workers"
@@ -142,7 +183,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     else:
         deploy_target = "cloudflare_workers"
 
-    language = normalize(answers.language) or ("typescript" if deploy_target == "cloudflare_workers" else "python")
+    language = normalize(answers.language) or ("javascript" if deploy_target == "telegram_serverless" else "typescript" if deploy_target == "cloudflare_workers" else "python")
     language_aliases = {"ts": "typescript", "js": "javascript", "node": "javascript", "csharp": "c#", ".net": "c#", "cpp": "c++"}
     language = language_aliases.get(language, language)
 
@@ -153,6 +194,10 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         blockers.append("This request needs long-running or heavy work, but the selected no-VPS target cannot safely run it. Use a VPS/container or remove the heavy feature.")
     if api_type == "client_api" and deploy_target in {"cloudflare_workers", "telegram_serverless"}:
         blockers.append("MTProto sessions need a long-running runtime and durable secret storage. Use a VPS/container.")
+    if deploy_target == "cloudflare_workers" and language not in {"typescript", "javascript"}:
+        blockers.append("Cloudflare Workers requires a JavaScript or TypeScript project. Choose TypeScript/JavaScript or use a VPS/container for the selected language.")
+    if deploy_target == "telegram_serverless" and language != "javascript":
+        blockers.append("Telegram Serverless uses plain JavaScript in its documented runtime. Choose JavaScript or select another host for the selected language.")
     if not answers.hosting:
         questions.append("Do you have a VPS or container host? Recommended default: use a VPS/container for heavy work and Cloudflare Workers for a light webhook bot.")
     if not answers.api_type:
@@ -170,7 +215,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     if answers.ui_language is None:
         questions.append("What language should the bot use? Recommended default: the language of your request.")
 
-    formatting = normalize(answers.formatting) or "hybrid"
+    formatting = normalize_formatting(answers.formatting)
     if answers.database:
         storage = normalize(answers.database) or "none"
     elif feature_set & {"marketplace", "moderation", "payments"}:

@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "checked_on": "2026-12-27",
+  "feature_rules": {
+    "pdf": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
+    "media_processing": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
+    "scheduled_jobs": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers"]},
+    "mtproto_session": {"requires_api_type": "client_api", "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
+    "queue_worker": {"requires_runtime": ["long_running"], "disallowed_deploy_targets": ["cloudflare_workers", "telegram_serverless"]},
+    "payments": {"requires_server_validation": true},
+    "moderation": {"requires_admin_checks": true},
+    "rich_messages": {"requires_fallback": true}
+  },
+  "libraries": {
+    "pyTelegramBotAPI with raw Bot API fallback": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "unverified"},
+    "grammY": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "unverified"},
+    "node-telegram-bot-api with raw Bot API fallback": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "wire coverage, detail unverified"},
+    "go-telegram/bot": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "models present, detail unverified"},
+    "frankenstein": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "detail unverified"},
+    "TelegramBotAPI": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "detail unverified"},
+    "Telegram.Bot": {"mode": "bot_api", "bot_api_version": "10.5", "rich_blocks": "detail unverified"},
+    "plain JavaScript with the Telegram Serverless SDK": {"mode": "bot_api", "bot_api_version": "raw official API", "rich_blocks": "raw official API"},
+    "Kurigram (MTProto)": {"mode": "client_api", "layer": "verify from generated schema"},
+    "mtcute": {"mode": "client_api", "layer": "verify from generated schema"},
+    "gotd/td": {"mode": "client_api", "layer": "verify from generated schema"},
+    "grammers": {"mode": "client_api", "layer": "verify from generated schema"},
+    "TDLib": {"mode": "client_api", "layer": "verify from generated schema"},
+    "TDLib bindings": {"mode": "client_api", "layer": "verify from generated schema"},
+    "WTelegramClient": {"mode": "client_api", "layer": "verify from generated schema"},
+    "MadelineProto": {"mode": "client_api", "layer": "verify from generated schema"}
+  }
+}
