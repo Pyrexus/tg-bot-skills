@@ -1,0 +1,51 @@
+name: C++ PHP and Ruby starters
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  cpp:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install C++ libraries
+        run: sudo apt-get update && sudo apt-get install -y cmake g++ libcurl4-openssl-dev libsqlite3-dev nlohmann-json3-dev
+      - name: Build C++ starter
+        run: cmake -S templates/cpp -B build/cpp && cmake --build build/cpp
+      - name: Test C++ starter
+        run: ctest --test-dir build/cpp --output-on-failure
+      - name: Build C++ image and run release tests
+        run: docker build templates/cpp
+
+  php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: curl, pdo_sqlite
+      - name: Check PHP syntax
+        run: php -l templates/php/src/Bot.php && php -l templates/php/src/main.php && php -l templates/php/tests/run.php
+      - name: Test PHP starter
+        run: php templates/php/tests/run.php
+      - name: Verify PHP runtime extensions in deployment image
+        run: docker build templates/php
+
+  ruby:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          working-directory: templates/ruby
+          bundler-cache: true
+      - name: Check Ruby syntax
+        run: ruby -c templates/ruby/telegram_bot.rb && ruby -c templates/ruby/main.rb && ruby -c templates/ruby/test/test_bot.rb
+      - name: Test Ruby starter
+        run: bundle exec ruby -Itest test/test_bot.rb
+        working-directory: templates/ruby
+      - name: Verify production Ruby dependencies
+        run: docker build -t ruby-starter templates/ruby && docker run --rm ruby-starter bundle exec ruby -r ./telegram_bot -e 'TelegramBot.new("test", ":memory:").close'

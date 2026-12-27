@@ -30,6 +30,10 @@ jobs:
         run: python -m pytest -q templates/python/tests
       - name: Compile Python VPS template
         run: python -m compileall -q templates/python/src templates/python/tests
+      - name: Install Python client-account template
+        run: python -m pip install -r templates/python-client/requirements.lock && python -m pip install --no-deps -e templates/python-client
+      - name: Test Python client-account template
+        run: python -m pytest -q templates/python-client/tests
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:

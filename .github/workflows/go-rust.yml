@@ -1,0 +1,44 @@
+name: go-rust-templates
+
+on:
+  push:
+    paths:
+      - 'templates/go/**'
+      - 'templates/rust/**'
+      - '.github/workflows/go-rust.yml'
+  pull_request:
+    paths:
+      - 'templates/go/**'
+      - 'templates/rust/**'
+      - '.github/workflows/go-rust.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: templates/go/go.sum
+      - run: go test ./...
+        working-directory: templates/go
+      - run: go vet ./...
+        working-directory: templates/go
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: 1.100.1
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: templates/rust
+      - run: cargo fmt --check && cargo test --locked
+        working-directory: templates/rust
+

@@ -3,13 +3,13 @@
     "id": "fruit-marketplace-vps",
     "request": "I want a marketplace bot to sell my fruits",
     "answers": {"hosting": "vps"},
-    "expected": {"api_type": "bot_api", "storage": "sqlite", "deploy_target": "vps_or_container", "capability_valid": true}
+    "expected": {"api_type": "bot_api", "storage": "sqlite", "deploy_target": "vps_or_container", "template_path": "templates/python", "capability_valid": true}
   },
   {
     "id": "fruit-marketplace-no-vps",
     "request": "I want a marketplace bot to sell my fruits",
     "answers": {"hosting": "no VPS"},
-    "expected": {"api_type": "bot_api", "deploy_target": "cloudflare_workers", "capability_valid": true}
+    "expected": {"api_type": "bot_api", "deploy_target": "cloudflare_workers", "template_path": "templates/typescript-cloudflare", "capability_valid": true}
   },
   {
     "id": "pdf-tool",
@@ -21,31 +21,31 @@
     "id": "group-moderation",
     "request": "Build a group moderation bot with admin commands",
     "answers": {"hosting": "vps"},
-    "expected": {"features_include": "moderation", "capability_valid": true}
+    "expected": {"features_include": "moderation", "template_path": "templates/python", "capability_valid": true}
   },
   {
     "id": "ai-streaming",
     "request": "Build an AI chat bot with streaming responses",
     "answers": {"hosting": "vps"},
-    "expected": {"features_include": "streaming", "capability_valid": true}
+    "expected": {"features_include": "streaming", "template_path": "templates/python", "capability_valid": true}
   },
   {
     "id": "serverless-quiz",
     "request": "Create a small quiz bot",
     "answers": {"hosting": "telegram serverless", "language": "javascript"},
-    "expected": {"deploy_target": "telegram_serverless", "capability_valid": true}
+    "expected": {"deploy_target": "telegram_serverless", "template_path": "templates/telegram-serverless", "capability_valid": true}
   },
   {
     "id": "user-account-automation",
     "request": "Automate my personal account to read dialogs",
     "answers": {"hosting": "vps", "language": "python"},
-    "expected": {"api_type": "client_api", "features_include": "mtproto_session", "capability_valid": true}
+    "expected": {"api_type": "client_api", "template_path": "templates/python-client", "features_include": "mtproto_session", "capability_valid": true}
   },
   {
     "id": "vague-request",
     "request": "Make me a Telegram bot",
     "answers": {},
-    "expected": {"api_type": "bot_api", "has_questions": true, "capability_valid": true}
+    "expected": {"api_type": "bot_api", "template_path": "templates/typescript-cloudflare", "has_questions": true, "capability_valid": true}
   },
   {
     "id": "starter-project-quality-and-safety",
@@ -57,6 +57,8 @@
         {"file": "templates/python/src/telegram_bot/rich_messages.py", "contains": ["MAX_TEXT_BYTES", "MAX_BLOCKS", "MAX_DEPTH", "MAX_MEDIA", "MAX_TABLE_COLUMNS", "BUTTON_STYLES", "link style is only allowed for callback buttons"]},
         {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def send_reply_keyboard(", "def send_rich_message(", "def send_hybrid_message(", "def send_ephemeral_callback("]},
         {"file": "templates/python/src/telegram_bot/db.py", "contains": ["schema_migrations", "def _migrations(", "INSERT INTO schema_migrations"]},
+        {"file": "templates/python/src/telegram_bot/handlers.py", "contains": ["successful_payment", "STARS_INVOICE_PAYLOAD", "STARS_INVOICE_AMOUNT"]},
+        {"file": "templates/python/src/telegram_bot/api.py", "contains": ["def send_message_draft(", "def stream_text(", "sendMessageDraft"]},
         {"file": "templates/python/.env.example", "contains": ["BOT_TOKEN="], "excludes": ["123456:"]},
         {"file": "templates/python/tests/test_template.py", "contains": ["request_errors_do_not_leak_bot_token", "secret-token" ]},
         {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["TELEGRAM_WEBHOOK_SECRET", "X-Telegram-Bot-Api-Secret-Token"], "excludes": ["console.log(env.BOT_TOKEN)"]},
@@ -68,8 +70,19 @@
         {"file": "templates/telegram-serverless/tgcloud/handlers/message.js", "contains": ["api.sendRichMessage", "rich_message", "reply_markup"]},
         {"file": "templates/telegram-serverless/tgcloud/handlers/callback_query.js", "contains": ["api.sendMessage", "ephemeral_message_parameters", "callback_query_id"]},
         {"file": "templates/telegram-serverless/test/messages.test.js", "contains": ["rich-message validation enforces", "reply keyboard options", "semantic buttons"]},
-        {"file": "templates/telegram-serverless/README.md", "contains": ["/menu", "/rich", "No database schema is included", "has not been deployed or run against a live bot"]},
-        {"file": "references/rich-messages.md", "contains": ["fallback", "block count", "custom emoji"]},
+        {"file": "templates/telegram-serverless/README.md", "contains": ["/menu", "/rich", "SQLite-backed", "npm run migrate", "has not been deployed or run against a live bot"]},
+        {"file": "templates/typescript-cloudflare/src/db.ts", "contains": ["rememberUser", "prepare(", "bind("]},
+        {"file": "templates/typescript-cloudflare/src/index.ts", "contains": ["validateDemoSuccessfulPayment", "ctx.chat.type !== \"private\"", "ctx.replyWithDraft"]},
+        {"file": "templates/typescript-cloudflare/src/payments.ts", "contains": ["validateDemoPreCheckout", "validateDemoSuccessfulPayment"]},
+        {"file": "templates/typescript-cloudflare/src/streaming.ts", "contains": ["MAX_DRAFT_UPDATES", "MAX_STREAMED_TEXT_LENGTH"]},
+        {"file": "templates/typescript-cloudflare/test/payments.test.ts", "contains": ["Stars successful-payment validation"]},
+        {"file": "templates/typescript-cloudflare/migrations/0001_users.sql", "contains": ["CREATE TABLE IF NOT EXISTS users", "user_id INTEGER PRIMARY KEY"]},
+        {"file": "templates/telegram-serverless/tgcloud/schema.js", "contains": ["counters", "starPayments", "table("]},
+        {"file": "templates/telegram-serverless/tgcloud/handlers/pre_checkout_query.js", "contains": ["validateDemoPreCheckout", "answerPreCheckoutQuery"]},
+        {"file": "templates/telegram-serverless/tgcloud/handlers/message.js", "contains": ["paymentLedgerEntry", "sendDemoDraftStream"]},
+        {"file": "templates/telegram-serverless/tgcloud/lib/streaming.js", "contains": ["MAX_DRAFTS", "MAX_TEXT_LENGTH", "sendMessageDraft"]},
+        {"file": "references/database-selection.md", "contains": ["SQLite", "PostgreSQL", "MongoDB Atlas", "Cloudflare KV", "Telegram Serverless", "backup", "migrations"]},
+        {"file": "references/rich-messages.md", "contains": ["fallback", "block count", "custom emoji", "stopped_message_generation", "cancellation token"]},
         {"file": "references/safety-and-quality.md", "contains": ["payment", "mass adding", "retry_after"]}
       ]
     }
