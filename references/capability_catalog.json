@@ -32,6 +32,7 @@
     "node-telegram-bot-api with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "wire coverage, detail unverified"},
     "go-telegram/bot": {"mode": "bot_api", "support_evidence": "verified 10.5", "raw_fallback": true, "rich_blocks": "models present, detail unverified"},
     "frankenstein": {"mode": "bot_api", "support_evidence": "verified 10.5 README claim", "raw_fallback": true, "rich_blocks": "detail unverified"},
+    "teloxide": {"mode": "bot_api", "support_evidence": "Cargo.lock and compiled Rust starter", "raw_fallback": false, "rich_blocks": "unverified"},
     "TelegramBotAPI": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "detail unverified"},
     "Direct Bot API with Java HttpClient": {"mode": "bot_api", "support_evidence": "native Java HttpClient starter", "raw_fallback": true, "rich_blocks": "unverified"},
     "Direct Bot API with Kotlin/JVM HttpClient": {"mode": "bot_api", "support_evidence": "native JVM HttpClient starter", "raw_fallback": true, "rich_blocks": "unverified"},

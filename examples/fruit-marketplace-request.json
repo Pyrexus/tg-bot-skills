@@ -6,12 +6,12 @@
     "formatting": "hybrid",
     "premium_owner": "unknown",
     "database": "sqlite",
-    "payments": "stars",
+    "payments": "no",
     "ui_language": "English"
   },
   "expected": {
-    "features": ["marketplace", "payments", "rich_messages"],
-    "runtime": "event_driven",
+    "features": ["marketplace", "rich_messages"],
+    "runtime": "long_running",
     "storage": "sqlite",
     "deploy_target": "vps_or_container"
   }

@@ -17,8 +17,8 @@ from dataclasses import asdict, dataclass, field
 HEAVY_FEATURES = {"pdf", "media_processing", "scheduled_jobs", "long_polling", "mtproto_session", "queue_worker"}
 CLIENT_TERMS = ("user account", "user-account", "mtproto", "telethon", "gramjs", "dialogs", "client api", "personal account")
 FEATURE_TERMS = {
-    "pdf": ("pdf", "document generation", "invoice"),
-    "media_processing": ("process video", "process audio", "transcod", "image processing", "thumbnail generation", "media processing"),
+    "pdf": ("pdf", "document generation"),
+    "media_processing": ("process video", "process audio", "transcode", "transcoding", "image processing", "thumbnail generation", "media processing"),
     "scheduled_jobs": ("schedule", "scheduled", "cron", "reminder", "daily", "weekly"),
     "moderation": ("moderation", "moderate", "ban", "kick", "group admin", "anti-spam"),
     "marketplace": ("marketplace", "shop", "store", "sell", "buy", "catalog", "fruit"),
@@ -29,7 +29,7 @@ FEATURE_TERMS = {
     "quiz": ("quiz", "trivia", "question game"),
     "client_read_dialogs": ("read dialogs", "read my dialogs", "read conversations", "conversation history", "chat history", "personal account dialogs"),
     "long_polling": ("long polling", "polling"),
-    "queue_worker": ("queue", "worker", "background job"),
+    "queue_worker": ("queue", "background worker", "background job"),
 }
 
 
@@ -60,6 +60,8 @@ class Plan:
     formatting: str
     ui_language: str
     admin_features: str
+    payments: str
+    premium_owner: str
     database_decision: dict[str, object] = field(default_factory=dict)
     validation_requirements: list[str] = field(default_factory=list)
     questions: list[str] = field(default_factory=list)
@@ -87,12 +89,12 @@ def normalize_hosting(value: str | None) -> str | None:
     value = normalize(value)
     if not value:
         return None
-    if any(term in value for term in ("without vps", "no vps", "don't have a vps", "do not have a vps", "no server")):
-        return "no_vps"
     if "cloudflare" in value or value in {"workers", "worker"}:
         return "cloudflare_workers"
-    if "telegram serverless" in value or "tg serverless" in value:
+    if "telegram serverless" in value or "tg serverless" in value or value == "telegram_serverless":
         return "telegram_serverless"
+    if value == "no_vps" or re.search(r"\b(?:without|no|don['’]t have|do not have|haven['’]t got) (?:a |my own )?(?:vps|server)\b", value):
+        return "no_vps"
     if value == "serverless":
         return "serverless_unspecified"
     if any(term in value for term in ("vps", "container", "docker", "server")):
@@ -117,6 +119,11 @@ def normalize_storage(value: str | None) -> str | None:
         return None
     aliases = {
         "local sqlite": "sqlite",
+        "sql lite": "sqlite",
+        "postgres sql": "postgresql",
+        "mongo db": "mongodb_atlas",
+        "cf kv": "cloudflare_kv",
+        "tg database": "telegram_serverless_db",
         "sqlite3": "sqlite",
         "postgres": "postgresql",
         "postgresql": "postgresql",
@@ -194,7 +201,7 @@ def choose_database(
             "migration": "Use ordered, versioned SQLite migrations and test them on a copy of production data.",
             "backup": "Back up the database file consistently and test restore before relying on it.",
             "upgrade": "Move to managed PostgreSQL before running multiple bot replicas or requiring sustained concurrent writes.",
-            "template_status": "supported by templates/python",
+            "template_status": "supported by the selected long-running starter",
         },
         "d1": {
             "type": "managed relational SQL", "role": "Worker system of record",
@@ -335,11 +342,41 @@ def choose_database(
     return provider, decision
 
 
+def infer_answers(request: str, explicit: Answers) -> Answers:
+    """Recognize explicit preferences in prose. Structured answers take priority."""
+    text = normalize(request) or ""
+    inferred = Answers(**vars(explicit))
+    if not inferred.hosting and re.search(r"\b(?:vps|docker|containers?|cloudflare|serverless|no server|without a server)\b", text):
+        inferred.hosting = normalize_hosting(text) if "serverless" not in text or re.search(r"(?:telegram|tg) serverless|cloudflare", text) else "serverless"
+    if not inferred.language:
+        match = re.search(r"(?<!\w)(python|typescript|javascript|rust|golang|java|kotlin|csharp|cpp|c\+\+|c#|\.net|php|ruby)(?!\w)", text)
+        if match:
+            inferred.language = match[1]
+        elif re.search(r"\b(?:using|in|with) go\b|\bgo bot\b", text):
+            inferred.language = "go"
+    if not inferred.api_type and re.search(r"\b(?:bot api|normal bot|bot token)\b", text):
+        inferred.api_type = "bot_api"
+    if not inferred.formatting:
+        match = re.search(r"\b(hybrid|classic|rich text|rich messages?|html|markdownv2)\b", text)
+        if match:
+            inferred.formatting = match[1]
+    if not inferred.database:
+        match = re.search(r"\b(telegram serverless (?:database|kv|cache)|tg database|cloudflare kv|cf kv|d1|supabase|neon|turso|libsql|postgres(?:ql| sql)?|sqlite3?|sql lite|mongo(?:db| db)?(?: atlas)?|mysql|mariadb|redis)\b", text)
+        if match:
+            inferred.database = match[1]
+    if not inferred.payments:
+        if re.search(r"\b(?:no|without|skip) (?:in[- ]bot |online )?payments?\b|\b(?:pay|cash) (?:at|on) pickup\b", text):
+            inferred.payments = "no"
+        elif re.search(r"\btelegram stars\b", text):
+            inferred.payments = "stars"
+    return inferred
+
+
 def infer_features(request: str) -> list[str]:
     text = request.lower()
     found: list[str] = []
     for feature, terms in FEATURE_TERMS.items():
-        if any(term in text for term in terms):
+        if any(re.search(r"(?<!\w)" + re.escape(term) + r"(?:s|es|ing|ed)?(?!\w)", text) for term in terms):
             found.append(feature)
     if "rich_messages" not in found:
         found.append("rich_messages")
@@ -371,7 +408,7 @@ def choose_bot_library(language: str, deploy_target: str, features: set[str]) ->
         "typescript": "grammY",
         "javascript": "Direct Bot API with Node.js fetch",
         "go": "go-telegram/bot",
-        "rust": "frankenstein",
+        "rust": "teloxide",
         "c++": "Direct Bot API with C++ libcurl",
         "java": "Direct Bot API with Java HttpClient",
         "kotlin": "Direct Bot API with Kotlin/JVM HttpClient",
@@ -382,22 +419,26 @@ def choose_bot_library(language: str, deploy_target: str, features: set[str]) ->
 
 
 def build_plan(request: str, answers: Answers | None = None) -> Plan:
-    answers = answers or Answers()
     text = request.strip()
+    answers = infer_answers(text, answers or Answers())
     features = infer_features(text)
     payment_answer = normalize(answers.payments)
-    if payment_answer and payment_answer not in {"no", "none", "no payments", "skip"} and "payments" not in features:
+    if payment_answer in {"no", "none", "no payments", "skip", "cash", "cash at pickup", "cash on pickup"}:
+        features = [feature for feature in features if feature != "payments"]
+        payment_answer = "none"
+    elif payment_answer and "payments" not in features:
         features.append("payments")
     feature_set = set(features)
 
     selected_api = normalize_api_type(answers.api_type)
-    explicit_client = selected_api == "client_api"
-    api_type = "client_api" if explicit_client or any(term in text.lower() for term in CLIENT_TERMS) else "bot_api"
+    api_type = selected_api or ("client_api" if any(term in text.lower() for term in CLIENT_TERMS) else "bot_api")
     if "mtproto_session" not in feature_set and api_type == "client_api":
         features.append("mtproto_session")
         feature_set.add("mtproto_session")
 
     hosting = normalize_hosting(answers.hosting)
+    if hosting is None and normalize(answers.language) in {"python", "rust", "go", "golang", "c++", "cpp", "c#", ".net", "csharp", "ruby", "php", "java", "kotlin"}:
+        hosting = "vps_or_container"
     runtime = "long_running" if feature_set & HEAVY_FEATURES or api_type == "client_api" or hosting == "vps_or_container" else "event_driven"
     no_vps = hosting in {"no_vps", "serverless_unspecified", "cloudflare_workers", "telegram_serverless"}
     if hosting == "cloudflare_workers":
@@ -416,7 +457,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         deploy_target = "cloudflare_workers"
 
     language = normalize(answers.language) or ("javascript" if deploy_target == "telegram_serverless" else "typescript" if deploy_target == "cloudflare_workers" else "python")
-    language_aliases = {"ts": "typescript", "js": "javascript", "node": "javascript", "csharp": "c#", ".net": "c#", "cpp": "c++"}
+    language_aliases = {"ts": "typescript", "js": "javascript", "node": "javascript", "csharp": "c#", ".net": "c#", "cpp": "c++", "golang": "go"}
     language = language_aliases.get(language, language)
 
     route_key = f"{api_type}:{deploy_target}:{language}"
@@ -439,6 +480,14 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     blockers: list[str] = []
     assumptions: list[str] = []
     questions: list[str] = []
+    if hosting not in {None, "vps_or_container", "no_vps", "cloudflare_workers", "telegram_serverless", "serverless_unspecified"}:
+        blockers.append("Unknown hosting preference. Choose a VPS/container, Cloudflare Workers or Telegram Serverless.")
+    if re.search(r"\bmini apps?\b", text, re.I):
+        blockers.append("Telegram Mini Apps are outside v1. Select a chat-based bot workflow.")
+    if api_type == "client_api" and re.search(r"\b(?:mass[- ](?:add|invite|dm)|spam|scrape private|bulk unsolicited)\w*", text, re.I):
+        blockers.append("Account abuse and private data scraping are unsupported. Limit automation to your own authorized data.")
+    if payment_answer in {"stars", "telegram stars"} and re.search(r"\b(?:fruits?|physical goods)\b", text, re.I):
+        blockers.append("The fruit pickup starter cannot charge Stars. Choose cash at pickup or integrate a physical-goods provider.")
     if runtime == "long_running" and no_vps and deploy_target in {"cloudflare_workers", "telegram_serverless"}:
         blockers.append("This request needs long-running or heavy work, but the selected no-VPS target cannot safely run it. Use a VPS/container or remove the heavy feature.")
     if api_type == "client_api" and deploy_target in {"cloudflare_workers", "telegram_serverless"}:
@@ -467,7 +516,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         questions.append("Does the bot owner have Telegram Premium? Recommended default: no custom emoji, with normal emoji fallbacks.")
     if "marketplace" in feature_set and answers.payments is None:
         questions.append("Should users pay inside the bot? Recommended default: ask your payment provider for physical goods. Stars are for digital goods sold in Telegram.")
-    if "marketplace" in feature_set and normalize(answers.payments) and normalize(answers.payments) not in {"stars", "telegram stars"}:
+    if "marketplace" in feature_set and payment_answer and payment_answer not in {"stars", "telegram stars", "none"}:
         assumptions.append("The selected external payment method must be verified and implemented according to the provider's API and Telegram's current rules for the goods being sold.")
     if feature_set & {"marketplace", "moderation"} and answers.admin_features is None:
         questions.append("What should admins be able to manage? Recommended default: basic owner-only controls.")
@@ -480,6 +529,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     storage, database_decision = choose_database(deploy_target, bool(stateful_features), requested_storage)
     if database_decision.get("runtime_note"):
         blockers.append(str(database_decision["runtime_note"]))
+    if storage == "telegram_serverless_kv" and feature_set & {"marketplace", "payments", "quiz"}:
+        blockers.append("Use Telegram Serverless SQL for conditional quiz progress, orders or payment records. KV cannot replace these transactions.")
     if requested_storage is None and stateful_features:
         assumptions.append(f"Database choice: {database_decision['provider']}. {database_decision['why']}")
     if storage == "d1":
@@ -494,7 +545,9 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         library = choose_bot_library(language, deploy_target, feature_set)
     if "payments" in feature_set:
         assumptions.append("Payment type must match the goods and Telegram's rules. Stars are used for Telegram digital goods. Payment payloads must be verified server-side.")
-    if "rich_messages" in feature_set:
+    if formatting == "classic":
+        assumptions.append("Use classic formatting and escape all dynamic values.")
+    elif "rich_messages" in feature_set:
         assumptions.append("Rich output is enabled with classic fallback. Custom emoji IDs will come from configuration and include normal emoji fallbacks.")
     if answers.ui_language is None:
         assumptions.append("The bot UI language follows the user's request language unless changed.")
@@ -541,6 +594,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         deploy_target=deploy_target,
         template_path=template_path,
         formatting=formatting,
+        payments=payment_answer or "unspecified",
+        premium_owner=normalize(answers.premium_owner) or "unknown",
         ui_language=normalize(answers.ui_language) or "language of request",
         admin_features=normalize(answers.admin_features) or ("basic owner-only controls" if feature_set & {"marketplace", "moderation"} else "none requested"),
         database_decision=database_decision,

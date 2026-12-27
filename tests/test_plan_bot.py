@@ -4,6 +4,47 @@ from scripts.plan_bot import Answers, build_plan
 
 
 class PlannerTests(unittest.TestCase):
+    def test_hosting_and_library_from_one_sentence(self):
+        for prompt, template, library in [
+            ("I want to sell fruits on my VPS", "python", "Direct Bot API with Python requests"),
+            ("Sell fruits without a VPS", "typescript-cloudflare", "grammY"),
+            ("Build a quiz on Telegram Serverless", "telegram-serverless", "plain JavaScript with the Telegram Serverless SDK"),
+            ("Use Rust on Docker", "rust", "teloxide"),
+            ("Deploy on Cloudflare Workers with D1", "typescript-cloudflare", "grammY"),
+        ]:
+            with self.subTest(prompt=prompt):
+                plan = build_plan(prompt)
+                self.assertFalse(plan.blockers)
+                self.assertEqual(plan.template_path, "templates/" + template)
+                self.assertEqual(plan.library, library)
+                self.assertFalse(any("have a VPS" in q for q in plan.questions))
+
+    def test_no_payment_and_keyword_boundaries(self):
+        plan = build_plan("Sell bananas with cash at pickup on my VPS")
+        self.assertNotIn("payments", plan.features)
+        self.assertNotIn("moderation", plan.features)
+        self.assertEqual(plan.payments, "none")
+        self.assertFalse(any("pay inside" in q for q in plan.questions))
+        self.assertNotIn("payments", build_plan("Sell fruit with checkout", Answers(payments="no")).features)
+        self.assertNotIn("marketplace", build_plan("Restore my settings").features)
+        self.assertNotIn("pdf", build_plan("Send a Stars invoice").features)
+
+    def test_provider_and_language_preferences_are_preserved(self):
+        self.assertEqual(build_plan("Create a quiz using Python").template_path, "templates/python")
+        plan = build_plan("Use MongoDB Atlas on my VPS for a store")
+        self.assertEqual(plan.storage, "mongodb_atlas")
+        self.assertTrue(plan.blockers)
+        plan = build_plan("Use Neon on Docker", Answers(hosting="no VPS", database="D1"))
+        self.assertEqual(plan.storage, "d1")
+        self.assertEqual(plan.deploy_target, "cloudflare_workers")
+
+    def test_incompatible_routes_are_blocked(self):
+        for request in ["Generate PDFs without a VPS", "Sell fruits for Telegram Stars",
+                        "Write a Mini App", "Mass add users from a personal account",
+                        "Create a Telegram Serverless KV payment bot"]:
+            with self.subTest(request=request):
+                self.assertTrue(build_plan(request).blockers)
+
     def test_light_no_vps_uses_cloudflare(self):
         plan = build_plan("Build a quiz bot with buttons", Answers(hosting="no VPS"))
         self.assertEqual(plan.api_type, "bot_api")
