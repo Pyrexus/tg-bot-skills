@@ -4,6 +4,14 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-27",
   "workers_dev": true,
+  "d1_databases": [
+    {
+      "binding": "BOT_DB",
+      "database_name": "telegram-bot-state",
+      "database_id": "replace-with-your-d1-database-id",
+      "migrations_dir": "migrations"
+    }
+  ],
   "observability": {
     "enabled": true
   }

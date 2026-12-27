@@ -11,7 +11,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "deploy": "wrangler deploy",
-    "tail": "wrangler tail"
+    "tail": "wrangler tail",
+    "db:create": "wrangler d1 create telegram-bot-state",
+    "db:migrate:local": "wrangler d1 migrations apply BOT_DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply BOT_DB --remote"
   },
   "dependencies": {
     "grammy": "1.48.1"

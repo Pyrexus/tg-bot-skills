@@ -1,12 +1,22 @@
 import { Bot, webhookCallback } from "grammy";
+import { recordSuccessfulPayment, rememberUser } from "./db.js";
+import {
+  DEMO_CURRENCY,
+  DEMO_INVOICE_PAYLOAD,
+  DEMO_PRICE,
+  validateDemoPreCheckout,
+  validateDemoSuccessfulPayment,
+} from "./payments.js";
+import { sendBoundedDrafts } from "./streaming.js";
 import { replyKeyboardMarkup, sendEphemeralCallback, shopRichMessage, validateRichMessage } from "./ui.js";
 
 const WEBHOOK_PATH = "/telegram/webhook";
 
-function createBot(token: string): Bot {
+function createBot(token: string, database: D1Database): Bot {
   const bot = new Bot(token);
 
   bot.command("start", async (ctx) => {
+    if (ctx.from) await rememberUser(database, ctx.from.id, ctx.from.username ?? null);
     await ctx.reply("Welcome! Use /menu or /rich.", {
       reply_markup: { inline_keyboard: [[{ text: "Say hello", callback_data: "hello" }]] },
     });
@@ -21,6 +31,51 @@ function createBot(token: string): Bot {
     const errors = validateRichMessage(richMessage);
     if (errors.length) throw new Error(`Invalid rich-message payload: ${errors.join("; ")}`);
     await ctx.replyWithRichMessage(richMessage);
+  });
+
+  bot.command("stream", async (ctx) => {
+    if (ctx.chat.type !== "private") {
+      await ctx.reply("Draft streaming is available in a private chat.");
+      return;
+    }
+    const finalText = await sendBoundedDrafts(
+      ["This response is arriving", " in a few short", " draft updates."],
+      (text) => ctx.replyWithDraft(text),
+    );
+    await ctx.reply(finalText);
+  });
+
+  bot.command("buy", async (ctx) => {
+    await ctx.replyWithInvoice(
+      "Demo digital item",
+      "A payment flow example. No product is delivered by this starter.",
+      DEMO_INVOICE_PAYLOAD,
+      DEMO_CURRENCY,
+      [{ label: "Demo digital item", amount: DEMO_PRICE }],
+      { provider_token: "" },
+    );
+  });
+
+  bot.on("pre_checkout_query", async (ctx) => {
+    const valid = validateDemoPreCheckout(ctx.preCheckoutQuery);
+    await ctx.answerPreCheckoutQuery(valid, valid ? undefined : "This invoice is invalid or expired.");
+  });
+
+  bot.on("message:successful_payment", async (ctx) => {
+    const payment = ctx.message.successful_payment;
+    if (!validateDemoSuccessfulPayment(payment)) {
+      await ctx.reply("The payment receipt did not match the configured demo product.");
+      return;
+    }
+    await recordSuccessfulPayment(database, {
+      telegramPaymentChargeId: payment.telegram_payment_charge_id,
+      providerPaymentChargeId: payment.provider_payment_charge_id,
+      userId: ctx.from.id,
+      invoicePayload: payment.invoice_payload,
+      currency: payment.currency,
+      totalAmount: payment.total_amount,
+    });
+    await ctx.reply("Payment recorded. This demo does not deliver a product.");
   });
 
   bot.on("callback_query:data", async (ctx) => {
@@ -60,7 +115,7 @@ function createBot(token: string): Bot {
 }
 
 export function createWorker(env: Env) {
-  const bot = createBot(env.BOT_TOKEN);
+  const bot = createBot(env.BOT_TOKEN, env.BOT_DB);
   const handleUpdate = webhookCallback(bot, "cloudflare-mod", {
     secretToken: env.TELEGRAM_WEBHOOK_SECRET,
   });
