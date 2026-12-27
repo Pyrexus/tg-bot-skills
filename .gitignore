@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local credentials and generated bot environment
+.env
+.env.*
+!.env.example
+*.session
+*.session-journal
+
+# IDE and OS files
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

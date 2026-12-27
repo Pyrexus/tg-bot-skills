@@ -1,0 +1,72 @@
+TELEGRAM BOT AND CLIENT LIBRARIES
+Stars and activity: snapshot of 29 Nov 2026 from
+https://github.com/enhansome/enhansome-telegram
+(Kurigram checked separately.) "Not checked" = verify stars, last release
+and Bot API support before use. Agent: re-verify ALL entries, and check
+Bot API 10.5 support for each one.
+[BOT] = Bot API   [CLIENT] = MTProto / client API
+
+PYTHON
+- python-telegram-bot [BOT] 29.6k  https://github.com/python-telegram-bot/python-telegram-bot
+- pyTelegramBotAPI    [BOT]  8.8k  https://github.com/eternnoir/pyTelegramBotAPI
+- aiogram             [BOT]  6.0k  https://github.com/aiogram/aiogram
+- Telethon            [CLIENT]     https://codeberg.org/Lonami/Telethon  (GitHub repo archived)
+- Kurigram            [CLIENT] 878 https://github.com/kurigram-org/kurigram  (Pyrogram fork)
+
+TYPESCRIPT / JAVASCRIPT
+- node-telegram-bot-api [BOT] 9.2k https://github.com/yagop/node-telegram-bot-api
+- Telegraf              [BOT] 9.2k https://github.com/telegraf/telegraf
+- grammY                [BOT] 3.8k https://github.com/grammyjs/grammY
+- mtcute             [CLIENT] 598  https://github.com/mtcute/mtcute
+- GramJS             [CLIENT] not checked  https://github.com/gram-js/gramjs
+
+TELEGRAM SERVERLESS (plain JavaScript, no framework)
+- Docs: https://core.telegram.org/bots/serverless
+
+GO
+- telebot           [BOT]    4.7k  https://github.com/tucnak/telebot
+- gotd/td           [CLIENT] 2.4k  https://github.com/gotd/td
+- go-telegram/bot   [BOT]    not checked  https://github.com/go-telegram/bot
+- telego            [BOT]    not checked  https://github.com/mymmrac/telego
+
+RUST
+- teloxide          [BOT]    4.3k  https://github.com/teloxide/teloxide
+- frankenstein      [BOT]    380   https://github.com/ayrat555/frankenstein
+- grammers          [CLIENT]       https://codeberg.org/Lonami/grammers  (GitHub repo archived)
+
+C++
+- tgbot-cpp         [BOT]    1.2k  https://github.com/reo7sp/tgbot-cpp
+- TDLib             [CLIENT] not checked  https://github.com/tdlib/td
+
+JAVA
+- TelegramBots            [BOT] 5.6k  https://github.com/rubenlagus/TelegramBots
+- java-telegram-bot-api   [BOT] 2.0k  https://github.com/pengrad/java-telegram-bot-api
+
+KOTLIN
+- TelegramBotAPI (tgbotapi) [BOT] 443 https://github.com/InsanusMokrassar/TelegramBotAPI
+- KtGram                    [BOT] 249 https://github.com/vendelieu/telegram-bot
+
+C# / .NET
+- Telegram.Bot      [BOT]   3.7k  https://github.com/TelegramBots/Telegram.Bot
+- WTelegramClient   [CLIENT] 1.3k  https://github.com/wiz0u/WTelegramClient
+
+PHP
+- php-telegram-bot  [BOT]    4.0k  https://github.com/php-telegram-bot/core
+- MadelineProto     [CLIENT] 3.6k  https://github.com/danog/MadelineProto
+- telegram-bot-sdk  [BOT]    3.3k  https://github.com/irazasyed/telegram-bot-sdk
+- Nutgram           [BOT]    758   https://github.com/SergiX44/Nutgram
+
+RUBY
+- telegram-bot-ruby [BOT]    1.4k  https://github.com/atipugin/telegram-bot-ruby
+
+tg official link for interacting with bot api = https://core.telegram.org/bots/api ( most imp link you can find everything in this every thing just read the page thoroughly with all links and hyperlinks )
+
+my repo link where to work = https://github.com/Pyrexus/tg-bot-skills 
+
+refer tg bot skills repo links:
+1. https://github.com/serejaris/telegram-skills ( most imp skill )
+2. https://www.aitmpl.com/component/skills/enterprise-communication/telegram-bot-builder
+3. https://github.com/sickn33/agentic-awesome-skills/blob/main/plugins/agentic-awesome-skills-claude/skills/telegram-bot-builder/SKILL.md 
+4. https://github.com/bisnuray/telegram-craft ( most imp skill )
+
+the most imp skils repo links are the most imp, you task is to 1st detailed analyze this imp repo along with telegram https://core.telegram.org/bots/api so you will have the detailed info of bot api interaction, including rich text formatting + rich text buttons + emherial message. do not entirely copy this repo but u can use their data, code and all but try finding what they are missing and then add and include that in our skill too, so at the end our skill, will be the industry standard for bots this perfect. so do your research and task

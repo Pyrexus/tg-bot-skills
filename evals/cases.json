@@ -1,0 +1,50 @@
+[
+  {
+    "id": "fruit-marketplace-vps",
+    "request": "I want a marketplace bot to sell my fruits",
+    "answers": {"hosting": "vps"},
+    "expected": {"api_type": "bot_api", "storage": "sqlite", "deploy_target": "vps_or_container"}
+  },
+  {
+    "id": "fruit-marketplace-no-vps",
+    "request": "I want a marketplace bot to sell my fruits",
+    "answers": {"hosting": "no VPS"},
+    "expected": {"api_type": "bot_api", "deploy_target": "cloudflare_workers"}
+  },
+  {
+    "id": "pdf-tool",
+    "request": "Make a bot that creates PDF invoices",
+    "answers": {"hosting": "no VPS"},
+    "expected": {"runtime": "long_running", "has_blocker": true}
+  },
+  {
+    "id": "group-moderation",
+    "request": "Build a group moderation bot with admin commands",
+    "answers": {"hosting": "vps"},
+    "expected": {"features_include": "moderation"}
+  },
+  {
+    "id": "ai-streaming",
+    "request": "Build an AI chat bot with streaming responses",
+    "answers": {"hosting": "vps"},
+    "expected": {"features_include": "streaming"}
+  },
+  {
+    "id": "serverless-quiz",
+    "request": "Create a small quiz bot",
+    "answers": {"hosting": "telegram serverless", "language": "javascript"},
+    "expected": {"deploy_target": "telegram_serverless"}
+  },
+  {
+    "id": "user-account-automation",
+    "request": "Automate my personal account to read dialogs",
+    "answers": {"hosting": "vps", "language": "python"},
+    "expected": {"api_type": "client_api", "features_include": "mtproto_session"}
+  },
+  {
+    "id": "vague-request",
+    "request": "Make me a Telegram bot",
+    "answers": {},
+    "expected": {"api_type": "bot_api", "has_questions": true}
+  }
+]

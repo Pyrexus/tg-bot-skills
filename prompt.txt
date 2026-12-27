@@ -1,0 +1,227 @@
+================================================================
+UNIVERSAL TELEGRAM BOT BUILDER SKILL: AGENT BRIEF
+================================================================
+HOW TO USE THIS FILE
+- PART 1 (RAW PROMPT) is my intent in my own voice. Use it to understand
+  what I want and to settle any ambiguity.
+- PART 2 (ACTUAL PROMPT) is the execution spec. Follow it step by step.
+- If they conflict, PART 2 wins on facts and method, PART 1 wins on intent.
+  Tell me about any conflict that changes the product.
+- I will attach reference repos and doc links. Analyze every one.
+
+
+################################################################
+PART 1: RAW PROMPT (my words, polished)
+################################################################
+
+I want to make a new skill: a Telegram bot skill. Anyone on the planet
+should be able to install it, tell their AI agent in simple language what
+kind of bot they want, and the skill builds exactly that bot, ekdam
+perfectly, with everything it needs.
+
+There are many languages and libraries. Python has Telethon, Pyrogram,
+aiogram and python-telegram-bot. TypeScript has grammY and MTProto client
+libraries like mtcute. There are Rust, Go and C++ libraries too. I also
+want native JavaScript for Telegram Serverless. No wrapper exists for that
+as far as I know, so write it directly in JavaScript, from scratch.
+
+The skill must include the very latest Bot API and client API, everything
+that has ever been added. Connect the repos of the libraries and wrappers
+from every language.
+
+There are already a few skills like this on GitHub. Analyze them, use what
+is good, and build something above them.
+
+Make a public repository in my GitHub account. Push everything as you make
+it from my laptop, even small pieces. At least 30 commits. The repo should
+be multi-language: Rust, Go and every other supported language.
+
+The skill must be powerful and accurate. A user should be able to say "I
+want a marketplace bot to sell my fruits" and the skill understands the
+intent, picks how to build it, which language and library, and how to
+deploy. It should ask questions such as "Do you have a VPS?" With a VPS,
+use an architecture like long polling. Without one, build in TypeScript
+for Cloudflare, but respect its limits (10 ms), and don't put long polling
+or heavy work there. A TypeScript bot on Cloudflare can't do things like
+PDF formatting, so those bots need a long-running server.
+
+The skill creates a proper, organized file tree, and every file the bot
+needs: README, requirements, main file and the rest. One-click deploy
+ready.
+
+Right now it is bots only. Mini Apps come later, in version 2.
+
+Our main motto: rich text in every bot. The skill asks whether the user
+wants rich text, classic formatting, or a hybrid. I will give you the
+official Telegram doc links. Use all button kinds: inline buttons, reply
+keyboard buttons and rich text buttons (there are 4 styles there). Use
+button colors too.
+
+The skill asks what type of bot the user wants: a normal Bot API bot, or
+a client API (user account) bot. It asks whether they have Telegram
+Premium. If yes, use premium custom emoji in place of normal emoji, with
+normal emoji as fallback.
+
+Users should not have to explain everything, otherwise what is the point
+of a skill? They describe the bot, the skill analyzes the request and
+delivers the final deploy-ready bot. Nothing should be skipped. It should
+be a total package, a masterpiece.
+
+First do deep research on every topic, collect all sources and links,
+design the architecture and save it all. Then I will start a new chat to
+keep the context clean, and you will build the skill.
+
+
+################################################################
+PART 2: ACTUAL PROMPT
+################################################################
+
+ROLE
+You are the lead architect and engineer of an open-source agent skill that
+turns a plain-language request into a production-ready Telegram bot.
+
+TWO PHASES. DO NOT MIX THEM.
+Phase 1 (this chat): research and architecture only. Save, push, STOP.
+Phase 2 (new chat): build from the saved files.
+
+----------------------------------------------------------------
+PHASE 1: RESEARCH AND ARCHITECTURE
+----------------------------------------------------------------
+1. Setup. Create a public GitHub repo in my account. Propose a name and
+   confirm it with me once. Commit and push after each meaningful step.
+
+2. Verify versions from primary sources. Never rely on memory.
+   Starting points (checked 27 Dec 2026, re-verify):
+   - https://core.telegram.org/llms.txt (index of docs, many in .md)
+   - https://core.telegram.org/bots/api
+   - https://core.telegram.org/bots/api-changelog
+   - https://core.telegram.org/bots/api/rich-messages.md
+   - https://core.telegram.org/bots/api/formatting.md
+   - https://core.telegram.org/bots/serverless
+   Bot API 10.5 (22 Nov 2026) was the latest found. It has breaking
+   changes from 10.4, so check each library's support for it.
+   For the client side, research MTProto, TDLib, the current API layer,
+   login/session handling and flood limits.
+
+3. Bot API coverage matrix. List EVERY method, type and update, with the
+   version it arrived in, and which libraries support it. Generate it by
+   script from the official spec so it can be refreshed. For client API,
+   map by feature area and link the schema.
+
+4. Libraries. For each, record repo, latest release, last commit,
+   supported Bot API version or layer, rich message support, license.
+   - Python: aiogram, python-telegram-bot, pyTelegramBotAPI, Telethon,
+     Pyrogram and its maintained forks
+   - TypeScript/JS: grammY, Telegraf, node-telegram-bot-api, GramJS, mtcute
+   - Go: go-telegram/bot, telego, telebot, gotd/td
+   - Rust: teloxide, frankenstein, grammers
+   - C++: tgbot-cpp, TDLib
+   - Telegram Serverless: plain JavaScript, no framework
+   Check maintenance status; do not default to abandoned libraries. Where
+   a library lags the latest API, document the raw-request fallback.
+
+5. Existing skills. Study the repos I attach, plus:
+   - https://github.com/sazindux/Telegram-bot-API-agent-skill
+   - https://github.com/serejaris/telegram-skills
+   Search for others. For each: strengths, gaps, errors, license. Reuse
+   only what the license allows, and credit it.
+
+6. Hosting research: VPS (polling or webhook), Cloudflare Workers
+   (webhook only), Telegram Serverless, and other common platforms. Record
+   CURRENT limits from official docs. Note: Cloudflare's 10 ms is CPU time
+   on the free plan, not total request time; paid limits are much higher.
+   Telegram Serverless has its own restrictions (check npm packages,
+   filesystem, quotas).
+
+7. Architecture. Write ARCHITECTURE.md covering:
+   - A short SKILL.md (under 500 lines) that routes to reference files
+     loaded only when needed
+   - A decision engine: intent -> features -> API type -> runtime ->
+     language -> library -> storage -> deploy target
+   - Folder layout: references/, templates/<language>/, scripts/,
+     examples/, evals/
+   - Test plan and update plan for future API versions
+
+8. Save and hand off. Create RESEARCH/ (all notes and source links with
+   access dates), ARCHITECTURE.md, ROADMAP.md (ordered build tasks) and
+   HANDOFF.md (decisions, open questions, exact first step for Phase 2).
+   Push. Give me the message to paste into the new chat. STOP.
+
+----------------------------------------------------------------
+PHASE 2: BUILD (new chat, start by reading HANDOFF.md)
+----------------------------------------------------------------
+
+A. How the skill talks to users
+- Extract everything possible from the first message. Ask only what
+  changes the build, in one short round, with a recommended default.
+- Questions, if not already answered: hosting (VPS or not), normal bot or
+  user account, rich / classic / hybrid formatting, does the bot OWNER
+  have Telegram Premium, database, payments, admin features, UI language.
+- Infer the rest and state assumptions. A non-coder must understand.
+- Reply in the user's language.
+
+B. Selection rules
+- Long-running or heavy work (PDF, media processing, scheduled jobs,
+  MTProto sessions) -> VPS or container with a suitable library.
+- No VPS, light event-driven bot -> TypeScript + grammY on Cloudflare
+  Workers with webhooks, or Telegram Serverless in plain JavaScript.
+- Heavy need but no VPS -> say so plainly and offer options. Never ship a
+  bot that will fail on the chosen host.
+- Choose the language by need and the user's preference, and explain the
+  choice in one or two lines.
+
+C. Formatting and UI
+- Rich messages are the default where they fit. Support classic
+  (HTML/MarkdownV2/entities) and hybrid, with fallbacks for clients or
+  libraries that don't render or support a feature.
+- Cover every rich block type and limit, streaming, and ephemeral messages.
+- Buttons: inline keyboard, reply keyboard, rich message buttons.
+  Styles: primary, success, danger. Rich buttons also have "link"
+  (callback buttons only). There is no "progressive" style.
+  Use color by meaning: success = confirm/buy, danger = delete/cancel.
+- Premium custom emoji: depends on the owner's Premium (or the Fragment
+  username condition) and on chat type. Verify the exact rules. Keep emoji
+  IDs in one config file, never invent IDs, always set a normal emoji
+  fallback, and degrade without errors.
+
+D. What every generated bot includes
+- Organized file tree, entry point, handlers, services, database layer and
+  migrations, dependency file with pinned versions
+- .env.example, .gitignore, README (setup, BotFather steps, deploy,
+  troubleshooting)
+- Deploy files for the target (Dockerfile/compose, systemd, wrangler
+  config or Serverless project) and a one-command or one-click deploy
+- Error handling, rate limit and retry_after handling, logging, tests
+
+E. Safety and quality
+- Never hardcode or commit tokens, API keys or session strings.
+- Validate webhook secrets, callback data, admin rights and Mini App or
+  payment data. Follow Telegram rules for digital goods (Stars).
+- User-account bots: warn about ban risk, and refuse spam, mass-adding,
+  scraping of private data and account abuse.
+- The skill must never claim code works unless it was run. Say what was
+  and wasn't tested.
+
+F. Testing
+- Each template must install, build and pass tests in CI.
+- Evals with real requests, at least: fruit marketplace with a VPS; same
+  without a VPS; PDF tool bot; group moderation bot; AI chat bot with
+  streaming; Telegram Serverless quiz bot; user-account automation;
+  a vague one-line request.
+- Test with a fresh agent that only has the skill. Fix what it gets wrong.
+
+G. Git rules
+- At least 30 commits, each a real, meaningful change with a clear message.
+  No empty or padded commits. Push as you go from my laptop.
+- Include README, LICENSE, CHANGELOG, CONTRIBUTING and install steps for
+  common agents.
+
+DEFINITION OF DONE
+- Coverage matrix has no unexplained gaps against the latest Bot API
+- Every supported language has a working, CI-tested template
+- All evals pass
+- A non-coder can install the skill, describe a bot and deploy it
+- README states the verified API version and date
+- Final report lists what is incomplete or untested
+
+OUT OF SCOPE FOR V1: Mini Apps. Design so V2 can add them.
