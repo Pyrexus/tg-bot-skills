@@ -30,7 +30,7 @@ def test_database_migrations_are_versioned_and_idempotent(tmp_path: Path) -> Non
     database.initialize()
 
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
+        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]
         assert connection.execute(
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'users'"
         ).fetchone() == ("users",)
@@ -44,7 +44,7 @@ def test_database_migration_adopts_existing_users_table(tmp_path: Path) -> None:
         )
     Database(str(database_path)).initialize()
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
+        assert connection.execute("SELECT version FROM schema_migrations").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]
 
 
 def test_stars_payment_migration_is_versioned_and_idempotent(tmp_path: Path) -> None:
@@ -53,7 +53,7 @@ def test_stars_payment_migration_is_versioned_and_idempotent(tmp_path: Path) -> 
     database.initialize()
     database.initialize()
     with sqlite3.connect(database_path) as connection:
-        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,)]
+        assert connection.execute("SELECT version FROM schema_migrations ORDER BY version").fetchall() == [(1,), (2,), (3,), (4,), (5,), (6,), (7,)]
         assert connection.execute("PRAGMA table_info(star_payments)").fetchall()
 
 

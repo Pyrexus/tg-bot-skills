@@ -64,7 +64,26 @@ class Database:
                 "(2, 'Bananas', 'Ripe bananas', 180, 'kg'), "
                 "(3, 'Oranges', 'Juicy seasonal oranges', 220, 'kg')",
             ),
+            (
+                6,
+                "CREATE TABLE IF NOT EXISTS moderation_actions (chat_id INTEGER NOT NULL, "
+                "message_id INTEGER NOT NULL, target_id INTEGER NOT NULL, "
+                "action TEXT NOT NULL CHECK(action IN ('/warn', '/clearwarnings')), PRIMARY KEY(chat_id, message_id))",
+            ),
+            (7, "CREATE INDEX IF NOT EXISTS moderation_by_target ON moderation_actions(chat_id, target_id, message_id)"),
         ]
+
+    def warning_count(self, chat_id: int, target_id: int, command: str, message_id: int) -> int:
+        with sqlite3.connect(self.path) as connection:
+            if command in {"/warn", "/clearwarnings"}:
+                connection.execute("INSERT OR IGNORE INTO moderation_actions VALUES (?, ?, ?, ?)",
+                                   (chat_id, message_id, target_id, command))
+            return connection.execute(
+                "SELECT count(*) FROM moderation_actions WHERE chat_id = ? AND target_id = ? "
+                "AND action = '/warn' AND message_id > (SELECT coalesce(max(message_id), 0) FROM moderation_actions "
+                "WHERE chat_id = ? AND target_id = ? AND action = '/clearwarnings')",
+                (chat_id, target_id, chat_id, target_id),
+            ).fetchone()[0]
 
     def remember_user(self, user_id: int) -> None:
         with sqlite3.connect(self.path) as connection:

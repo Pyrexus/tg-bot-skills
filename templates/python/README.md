@@ -44,6 +44,14 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" telegram-bot
 
 ## Extension points
 
+### Group moderation
+
+Set `BOT_MODE=moderation` to enable group commands. Give the bot administrator status with permission to delete messages in a test group. As the group owner or an administrator with delete permission, reply to an ordinary member's message with `/warn`, `/warnings`, `/clearwarnings` or `/delete`. Check permissions again after changing roles. The bot ignores commands addressed to another bot, rejects anonymous senders, and never bans anyone. Telegram may reject a deletion based on the message type or age.
+
+The SQLite ledger keeps the group, command message ID, target user ID and action for each warning or reset. Clearing the count retains prior entries for deduplication. Decide on retention and backups before using this mode with real users. Demo commands are disabled.
+
+### Other modes
+
 - Add feature handlers in `src/telegram_bot/handlers.py`.
 - Put durable state behind `Database` in `src/telegram_bot/db.py`.
 - Add new schema steps as increasing versions in `Database._migrations()`. Initialization applies each version once inside a SQLite transaction.

@@ -31,6 +31,12 @@ def project_profile(plan: dict) -> dict:
     mode = "starter"
     steps = ["Implement the requested behavior and remove unrelated example commands."]
     pending = features - {"long_polling", "mtproto_session", "rich_messages"}
+    if "moderation" in features and "marketplace" not in features and template == "templates/python":
+        mode = "moderation"
+        pending.discard("moderation")
+        steps = ["Grant the bot delete permission in a test group.",
+                 "Reply to an ordinary member with /warn, /warnings, /clearwarnings or /delete.",
+                 "This workflow requires live moderator permissions and does not issue bans or automatic sanctions."]
     if "quiz" in features and template == "templates/telegram-serverless":
         mode = "quiz"
         pending.discard("quiz")
@@ -152,10 +158,10 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
         worker = json.loads(config.read_text(encoding="utf-8"))
         worker["vars"]["BOT_MODE"] = "marketplace"
         config.write_text(json.dumps(worker, indent=2) + "\n", encoding="utf-8")
-    elif plan["project"]["mode"] == "marketplace":
+    elif plan["project"]["mode"] in {"marketplace", "moderation"}:
         env_example = target / ".env.example"
         env_text = env_example.read_text(encoding="utf-8")
-        env_example.write_text(env_text.replace("BOT_MODE=demo", "BOT_MODE=marketplace"), encoding="utf-8")
+        env_example.write_text(env_text.replace("BOT_MODE=demo", "BOT_MODE=" + plan["project"]["mode"]), encoding="utf-8")
     (target / "BOT_SPEC.md").write_text(render_brief(plan), encoding="utf-8")
     (target / "SKILL_PLAN.json").write_text(json.dumps(plan, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return plan, []

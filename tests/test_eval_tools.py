@@ -11,6 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EvalToolTests(unittest.TestCase):
+    def test_generated_moderation_mode(self):
+        from scripts.generate_project import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            bot = Path(directory) / "group"
+            plan, errors = generate("Build a group moderation bot with a VPS", bot)
+            self.assertFalse(errors)
+            self.assertEqual(plan["project"]["mode"], "moderation")
+            self.assertIn("BOT_MODE=moderation", (bot / ".env.example").read_text())
+            self.assertTrue((bot / "src/telegram_bot/moderation.py").is_file())
+
     def test_quiz_request_activates_the_serverless_handlers(self):
         from scripts.generate_project import generate
 

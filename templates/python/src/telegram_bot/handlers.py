@@ -20,6 +20,10 @@ def matches_demo_invoice(invoice: dict[str, Any]) -> bool:
 
 
 def dispatch_update(client: BotClient, database: Database, update: dict[str, Any], *, mode: str = "demo", owner_id: int | None = None) -> None:
+    if mode == "moderation":
+        from .moderation import moderate
+        moderate(client, database, update)
+        return
     if mode == "marketplace":
         if owner_id is None:
             raise RuntimeError("OWNER_ID is required in marketplace mode")
