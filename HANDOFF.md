@@ -10,7 +10,9 @@ This file is the starting point for the next agent session. It is also kept curr
 - Official Bot API snapshot: **10.5**, released **2026-11-22**
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
-- Phase 2 implementation: router skeleton and reference files started
+- Phase 2 implementation: planner, capability checker, Python VPS/container starter, and Cloudflare TypeScript starter are present
+- Local checks: root suite 14 passed, Python template 7 passed, TypeScript Worker 4 passed, research validator passed
+- CI covers the same checks, including Python package installation and compile check
 - Mini Apps: deferred from v1
 
 ## Important decisions
@@ -26,7 +28,7 @@ This file is the starting point for the next agent session. It is also kept curr
 
 ## Exact next step
 
-Implement `scripts/plan_bot.py`. It should accept a plain-language request and a small JSON answer set, emit the selected API type, runtime, language, library, storage, deployment target, assumptions, blockers, and the references that the agent must load next. Add unit tests for the routing table before adding language templates.
+Implement the plain JavaScript Telegram Serverless starter after rechecking the official platform's current runtime and package constraints. Keep it dependency-light, secret-safe, and limited to what the documented sandbox supports. Add a mocked local test and wire it into CI before adding lower-priority language templates.
 
 ## Known open questions
 
@@ -38,5 +40,5 @@ Implement `scripts/plan_bot.py`. It should accept a plain-language request and a
 ## New-chat message
 
 ```text
-Read HANDOFF.md, ARCHITECTURE.md, ROADMAP.md, SKILL.md, and RESEARCH/README.md in https://github.com/Pyrexus/tg-bot-skills. Continue Phase 2 by implementing scripts/plan_bot.py and its tests. Keep the evidence policy, safety rules, raw Bot API fallback, and current Bot API 10.5 snapshot. Commit each meaningful tested milestone and push it to main.
+Read HANDOFF.md, ARCHITECTURE.md, ROADMAP.md, SKILL.md, and RESEARCH/README.md in https://github.com/Pyrexus/tg-bot-skills. Continue Phase 2 by verifying Telegram Serverless's current official runtime constraints and implementing its plain-JavaScript starter with tests and CI. Keep the evidence policy, safety rules, raw Bot API fallback, and current Bot API 10.5 snapshot. Commit each meaningful tested milestone and push it to main.
 ```

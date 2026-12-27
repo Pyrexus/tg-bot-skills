@@ -2,9 +2,9 @@
 
 An open-source agent skill that turns a plain-language Telegram bot request into a tested, deploy-ready project.
 
-## Phase 1 status
+## Implementation status
 
-This repository currently contains the research and architecture handoff for the builder. The implementation phase starts from `HANDOFF.md` in a new agent session. Mini Apps are intentionally deferred from v1.
+The repository now includes a deterministic request planner, capability and hosting checks, a raw Bot API Python starter for VPS/container deployments, and a grammY webhook Worker starter for Cloudflare. Research, planner, and both template test suites are wired into CI. This is an early implementation and is not yet a complete multi-language bot builder. Mini Apps are intentionally deferred from v1.
 
 ## Start here
 
@@ -13,6 +13,8 @@ This repository currently contains the research and architecture handoff for the
 - [`ROADMAP.md`](ROADMAP.md) lists ordered build tasks.
 - [`RESEARCH/`](RESEARCH/) contains dated sources, API notes, hosting research, library metadata, and the generated Bot API coverage snapshot.
 - [`scripts/generate_bot_api_matrix.py`](scripts/generate_bot_api_matrix.py) refreshes the method, type, and update inventory from Telegram's official Markdown pages.
+- [`templates/python/`](templates/python/) contains the long-polling Python VPS/container starter.
+- [`templates/typescript-cloudflare/`](templates/typescript-cloudflare/) contains the light-work webhook starter.
 
 ## Research snapshot
 

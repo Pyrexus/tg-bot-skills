@@ -1,5 +1,5 @@
 # Templates
 
-Language templates are added after the planner and capability records are stable. Every template must install, build, lint, test, and document its deployment target before it is listed as supported in the skill.
+The current templates are `python/` for long-running VPS/container bots and `typescript-cloudflare/` for light event-driven webhook bots. Both have install, compile/typecheck, and test commands in CI. Every template must document deployment constraints and pass these checks before it is listed as supported in the skill.
 
-The first implementation targets are Python with a VPS/container, TypeScript with grammY on Cloudflare Workers, and plain JavaScript on Telegram Serverless. Additional languages follow the evidence and CI gates in `ROADMAP.md`.
+The next implementation target is plain JavaScript on Telegram Serverless. Additional languages follow the evidence and CI gates in `ROADMAP.md`.

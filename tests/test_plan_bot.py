@@ -36,6 +36,35 @@ class PlannerTests(unittest.TestCase):
         self.assertEqual(plan.deploy_target, "telegram_serverless")
         self.assertIn("plain JavaScript", plan.library)
 
+    def test_serverless_alias_does_not_block_heavy_work_quietly(self):
+        plan = build_plan("Create a bot that produces PDFs", Answers(hosting="serverless", language="javascript"))
+        self.assertEqual(plan.runtime, "long_running")
+        self.assertEqual(plan.deploy_target, "telegram_serverless")
+        self.assertTrue(plan.blockers)
+
+    def test_api_type_wording_understands_normal_bot(self):
+        plan = build_plan("Build a reminder bot", Answers(api_type="normal bot", hosting="VPS"))
+        self.assertEqual(plan.api_type, "bot_api")
+        self.assertEqual(plan.deploy_target, "vps_or_container")
+
+    def test_user_account_answer_works_with_natural_language(self):
+        plan = build_plan("Automate Telegram messages", Answers(api_type="user account", hosting="VPS"))
+        self.assertEqual(plan.api_type, "client_api")
+        self.assertEqual(plan.runtime, "long_running")
+
+    def test_cloudflare_rejects_non_javascript_language(self):
+        plan = build_plan("Build a quiz bot", Answers(hosting="Cloudflare Workers", language="rust"))
+        self.assertTrue(any("JavaScript or TypeScript" in item for item in plan.blockers))
+
+    def test_rich_formatting_answer_is_normalized(self):
+        plan = build_plan("Build a catalog bot", Answers(formatting="Rich text", hosting="VPS"))
+        self.assertEqual(plan.formatting, "rich")
+
+    def test_physical_goods_payment_does_not_assume_stars(self):
+        plan = build_plan("Sell fruit with a checkout", Answers(payments="card", hosting="VPS"))
+        self.assertIn("payments", plan.features)
+        self.assertTrue(any("external payment" in item for item in plan.assumptions))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -2,7 +2,7 @@
 
 The roadmap is ordered so each milestone leaves a usable, reviewable repository state.
 
-## Completed in this baseline
+## Completed work
 
 1. Synchronize the local checkout with `origin/main`.
 2. Record the user prompt and requested source links.
@@ -10,20 +10,30 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 4. Review the supplied skills and additional references.
 5. Add a refreshable Bot API coverage generator and generate the current snapshot.
 6. Collect GitHub release, license, push, and commit metadata for the listed libraries.
-7. Add architecture, research index, hosting notes, client notes, and the Phase 2 handoff.
+7. Add architecture, research index, hosting notes, client notes, and the handoff.
+8. Add the short `SKILL.md` router and lazy reference files.
+9. Implement the deterministic planner, CLI, and hosting/capability validation.
+10. Add an initial Python long-polling template for VPS/container deployments.
+11. Add an initial grammY webhook template for Cloudflare Workers.
+12. Add CI checks for research, planner, Python template install/tests/compile, and TypeScript template install/typecheck/tests.
+13. Add focused tests for webhook-secret rejection and preventing request exceptions from exposing Python bot tokens.
 
-## Build milestones
+## Remaining build milestones
 
-8. Add the short installable `SKILL.md` router and lazy reference documents.
-9. Implement the decision engine schema and a deterministic command-line planner.
-10. Add library capability records and raw Bot API fallback helpers.
-11. Add the Python, TypeScript, JavaScript Serverless, Go, Rust, Java, Kotlin, C#, PHP, and Ruby templates in priority order.
-12. Add client API templates for the maintained MTProto and TDLib paths.
-13. Add deployment templates for VPS, Docker, Cloudflare Workers, Telegram Serverless, and managed functions.
-14. Add shared rich-message, keyboard, ephemeral, streaming, payment, retry, logging, and secret-validation helpers.
-15. Add CI for each template and the research refresh workflow.
-16. Add eval fixtures and a fresh-agent evaluation harness.
-17. Run all safe tests, document live-test prerequisites, and publish a release report.
+14. Complete and validate library capability records and raw Bot API fallback helpers.
+15. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
+16. Add the plain JavaScript Telegram Serverless template, then implement or explicitly defer the remaining language templates with maintenance evidence.
+17. Add maintained MTProto and TDLib paths with safe session handling.
+18. Add deployment templates for Telegram Serverless and other supported managed platforms.
+19. Add an eval harness and run the fruit marketplace, PDF, moderation, streaming, serverless, user-account, and vague-request cases.
+20. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
+
+## Current limits
+
+- The two templates are starter projects. They do not yet implement every feature promised by the generated-project contract.
+- There is no plain-JavaScript Telegram Serverless template or complete set of language/client templates yet.
+- Rich-message coverage, payments, streaming, migrations, eval automation, fresh-agent testing, and a full release report remain incomplete.
+- No template has made a live Telegram request because no bot credentials or test chat were supplied.
 
 ## Definition of done
 

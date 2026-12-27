@@ -208,6 +208,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         questions.append("Does the bot owner have Telegram Premium? Recommended default: no custom emoji, with normal emoji fallbacks.")
     if "marketplace" in feature_set and answers.payments is None:
         questions.append("Should users pay inside the bot? Recommended default: ask your payment provider for physical goods. Stars are for digital goods sold in Telegram.")
+    if "marketplace" in feature_set and normalize(answers.payments) and normalize(answers.payments) not in {"stars", "telegram stars"}:
+        assumptions.append("The selected external payment method must be verified and implemented according to the provider's API and Telegram's current rules for the goods being sold.")
     if feature_set & {"marketplace", "payments", "moderation"} and answers.database is None:
         questions.append("Do you already have a database? Recommended default: SQLite for one small bot instance.")
     if feature_set & {"marketplace", "moderation"} and answers.admin_features is None:
