@@ -12,7 +12,6 @@ import re
 import csv
 from datetime import date
 from pathlib import Path
-from urllib.parse import urljoin
 
 import requests
 
@@ -24,6 +23,8 @@ SUPPORT_JSON = ROOT / "RESEARCH" / "library_support_evidence.json"
 BASE = "https://core.telegram.org"
 API_INDEX = f"{BASE}/bots/api.md"
 TYPES_INDEX = f"{BASE}/bots/api/types.md"
+RICH_INDEX = f"{BASE}/bots/api/rich-messages.md"
+HTML_SPEC = f"{BASE}/bots/api"
 CHANGELOG = f"{BASE}/bots/api-changelog.md"
 UPDATE_PAGE = f"{BASE}/bots/api/types/update.md"
 
@@ -45,22 +46,57 @@ def ordered_unique(items: list[tuple[str, str]]) -> list[tuple[str, str]]:
 
 
 def linked_items(markdown: str, kind: str) -> list[tuple[str, str]]:
+    """Use identifier links only. The first mention is often prose like 'webhooks'."""
     pattern = rf"\[([^\]]+)\]\(/bots/api/{kind}/([^/#)]+)\.md\)"
-    pairs = [(re.sub(r"\s+", " ", name).strip(), slug) for name, slug in re.findall(pattern, markdown)]
-    return ordered_unique(pairs)
+    links = re.findall(pattern, markdown)
+    names = {}
+    for name, slug in links:
+        name = name.strip("*\x60 ")
+        if name.lower() == slug and name[0].isupper() == (kind == "types"):
+            names[slug] = name
+    missing = {slug for _, slug in links} - names.keys()
+    if missing:
+        raise ValueError(f"No canonical label for {kind}: {sorted(missing)}")
+    return ordered_unique([(names[slug], slug) for _, slug in links])
+
+
+def verify_inventory(html: str, methods: list[tuple[str, str]], types: list[tuple[str, str]]) -> None:
+    """Fail closed on index drift, including a missing supplemental Markdown index."""
+    headings = set(re.findall(r"<h4>.*?</a>([A-Za-z][A-Za-z0-9]+)</h4>", html))
+    inventory = {name for name, _ in methods + types}
+    if not headings or not methods or not types or headings != inventory:
+        raise ValueError(f"Official indexes differ: HTML only {sorted(headings - inventory)}, "
+                         f"Markdown only {sorted(inventory - headings)}")
+
+
+def releases(markdown: str):
+    """Respect dated headings so unnumbered updates never inherit an adjacent release."""
+    for dated in re.split(r"(?m)^####\s+", markdown):
+        for match in re.finditer(r"\*\*Bot API\s+(\d+(?:\.\d+)+)\.?\*\*(.*?)(?=\*\*Bot API\s+|\Z)", dated, re.S):
+            yield match.group(1), match.group(2)
 
 
 def changelog_versions(markdown: str) -> dict[str, str]:
-    """Map linked method/type slugs to the Bot API release that mentions them."""
-    version_re = re.compile(r"\*\*Bot API\s+([0-9]+(?:\.[0-9]+)*)\*\*")
-    version_matches = list(version_re.finditer(markdown))
+    """Match new identifiers, excluding incidental references and changed parameters."""
+    link = r"\[([A-Za-z0-9]+)\]\(/bots/api/(methods|types)/([a-z0-9]+)\.md\)"
+    # Restrict the match to the introduced list. Later links on the same line
+    # usually describe pre-existing return types or affected methods.
+    item = r"\[[A-Za-z0-9]+\]\(/bots/api(?:/(?:methods|types)/[a-z0-9]+\.md|\.md#[a-z0-9]+)\)"
+    group = rf"{item}(?:(?:, (?:and )?| and | or ){item})*"
+    addition = re.compile(
+        r"(?:\b(?:added (?:a |the )?(?:new )?|new |split out the )(?:methods?|class(?:es)?|types?|objects?|errors)"
+        r"(?: for [\w ]+)?:?,?|renamed the (?:method|class) \S+ to|"
+        r"added updates [^\n]*?represented by the (?:class(?:es)?|object))\s+"
+        rf"({group}(?:(?:, | and )the (?:methods?|classes) {group})?)", re.I)
+    reversed_order = re.compile(rf"\b(?:Added (?:the |a |new )?|the new )({group}) (?:methods?|class|object)\b", re.I)
+    separated = re.compile(rf"({item}) moved out of {item} to get a whole separate method")
     result: dict[str, str] = {}
-    for index, match in enumerate(version_matches):
-        start = match.end()
-        end = version_matches[index + 1].start() if index + 1 < len(version_matches) else len(markdown)
-        section = markdown[start:end]
-        for kind, slug in re.findall(r"/bots/api/(methods|types)/([^/#)]+)\.md", section):
-            result[f"{kind}:{slug}"] = match.group(1)
+    for version, section in releases(markdown):
+        section = re.sub(r" +", " ", section)
+        for entries in addition.findall(section) + reversed_order.findall(section) + separated.findall(section):
+            for name, kind, slug in re.findall(link, entries):
+                if name.lower() == slug:
+                    result[f"{kind}:{slug}"] = version
     return result
 
 
@@ -88,27 +124,58 @@ def update_fields(markdown: str) -> list[tuple[str, str]]:
 def update_field_versions(markdown: str) -> dict[str, str]:
     """Extract directly documented introduction versions for Update fields."""
     result: dict[str, str] = {}
-    version_re = re.compile(r"\*\*Bot API\s+([0-9]+(?:\.[0-9]+)*)\*\*")
-    version_matches = list(version_re.finditer(markdown))
-    for index, match in enumerate(version_matches):
-        start = match.end()
-        end = version_matches[index + 1].start() if index + 1 < len(version_matches) else len(markdown)
-        section = markdown[start:end]
-        for field in re.findall(r"Added the field \*([^*]+)\* to the class \[Update\]", section, re.IGNORECASE):
-            result[field] = match.group(1)
+    field = r"\*[a-z_]+\*"
+    names = rf"({field}(?: and {field})*)"
+    target = (r"(?:in|to) (?:the )?(?:class )?"
+              r"(?:\[Message\]\([^)]+\) and )?\[Update\]")
+    for version, section in releases(markdown):
+        for line in section.splitlines():
+            if not re.search(r"\b(?:Added|New fields)", line, re.I):
+                continue
+            matches = re.findall(rf"\bfields?:? {names} {target}", line, re.I)
+            matches += re.findall(rf"Added new kinds of \[updates\]\([^)]+\), {names}", line)
+            for group in matches:
+                for name in re.findall(r"\*([a-z_]+)\*", group):
+                    result[name] = version
     return result
+
+
+def version_gaps(rows: list[dict], changelog: str) -> dict[str, int]:
+    """Make each unresolved introduction auditable without inventing version numbers."""
+    numbered = "\n".join(section for _, section in releases(changelog))
+    counts: dict[str, int] = {}
+    for row in rows:
+        if row["introduced_version"] != "unresolved from changelog":
+            continue
+        needle = (f"*{row['name']}*" if row["category"] == "update_field"
+                  else row["source"].removeprefix(BASE))
+        if needle in numbered:
+            reason = "No explicit addition matched in numbered mentions"
+        elif needle in changelog:
+            reason = "Only unnumbered mentions found"
+        else:
+            reason = "No direct changelog link or field match"
+        row["version_gap"] = reason
+        counts[reason] = counts.get(reason, 0) + 1
+    return counts
 
 
 def main() -> None:
     api = fetch(API_INDEX)
     types = fetch(TYPES_INDEX)
+    rich = fetch(RICH_INDEX)
     changelog = fetch(CHANGELOG)
     update = fetch(UPDATE_PAGE)
     versions = changelog_versions(changelog)
     update_versions = update_field_versions(changelog)
 
-    methods = linked_items(api, "methods")
-    all_types = ordered_unique(linked_items(api, "types") + linked_items(types, "types"))
+    indexes = "\n".join([api, types, rich])
+    methods = linked_items(indexes, "methods")
+    all_types = linked_items(indexes, "types")
+    verify_inventory(fetch(HTML_SPEC), methods, all_types)
+    fields = update_fields(update)
+    if not fields or fields[0][0] != "update_id" or len(dict(fields)) != len(fields):
+        raise ValueError("Incomplete or duplicated Update table")
     rows: list[dict[str, str]] = []
     for name, slug in methods:
         rows.append({
@@ -126,17 +193,17 @@ def main() -> None:
             "introduced_version": versions.get(f"types:{slug}", "unresolved from changelog"),
             "source": f"{BASE}/bots/api/types/{slug}.md",
         })
-    for field, field_type in update_fields(update):
+    for field, field_type in fields:
         rows.append({
             "category": "update_field",
             "name": field,
             "slug": field,
-            "introduced_version": "unresolved from changelog",
             "source": f"{BASE}/bots/api/types/update.md",
             "field_type": field_type,
             "introduced_version": update_versions.get(field, "unresolved from changelog"),
         })
 
+    gaps = version_gaps(rows, changelog)
     support_evidence = json.loads(SUPPORT_JSON.read_text(encoding="utf-8"))
     library_support: dict[str, dict[str, str]] = {}
     for library in support_evidence["libraries"]:
@@ -162,18 +229,23 @@ def main() -> None:
         "generated_on": str(date.today()),
         "bot_api_source": API_INDEX,
         "types_source": TYPES_INDEX,
+        "rich_source": RICH_INDEX,
+        "update_source": UPDATE_PAGE,
+        "cross_check_source": HTML_SPEC,
+        "bot_api_version": next(releases(changelog))[0],
         "changelog_source": CHANGELOG,
         "support_source": "RESEARCH/library_support_evidence.json",
         "counts": {
             "methods": len(methods),
             "types": len(all_types),
-            "update_fields": len(update_fields(update)),
+            "update_fields": len(fields),
         },
         "rows": rows,
+        "version_gaps": gaps,
         "notes": [
-            "Version is assigned only when the official changelog links the item in a Bot API release section.",
-            "Unresolved items predate the changelog evidence or are fields whose introduction is described without a direct link.",
-            "Library support is maintained separately in library_matrix.md and must be evidenced per release.",
+            "Versions require a numbered addition or rename of the current identifier.",
+            "Unresolved items lack a matching explicit introduction in a numbered section.",
+            "A library version claim is not a per-method test or a guarantee of wrapper support.",
         ],
     }
     OUT_JSON.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
@@ -181,11 +253,21 @@ def main() -> None:
     lines = [
         "# Bot API coverage snapshot",
         "",
-        f"Generated on **{payload['generated_on']}** from the official Markdown pages.",
+        f"Generated on **{payload['generated_on']}** for Bot API **{payload['bot_api_version']}**.",
         "",
-        f"Counts: **{len(methods)} methods**, **{len(all_types)} types**, **{len(update_fields(update))} update fields**.",
+        f"Counts: **{len(methods)} methods**, **{len(all_types)} types**, **{len(fields)} update fields**.",
         "",
-        "The generator records every current item in the official indexes. `unresolved from changelog` is deliberate and means the release introduction could not be proved from a directly linked changelog entry.",
+        f"The [method]({API_INDEX}), [type]({TYPES_INDEX}) and [rich message]({RICH_INDEX}) indexes agree with "
+        f"the identifier headings in the [full specification]({HTML_SPEC}). Fields come from the [Update table]({UPDATE_PAGE}).",
+        "",
+        f"An introduction requires a numbered addition or rename in the [changelog]({CHANGELOG}). "
+        "Older unnumbered releases, changes to existing items and ambiguous wording leave the version unresolved. "
+        "Library comparisons use upstream release claims and do not establish per-item support.",
+        "",
+        f"**{len(rows) - sum(gaps.values())}** identifiers have a numbered introduction. "
+        f"**{sum(gaps.values())}** remain unresolved. The JSON includes the reason beside each affected row.",
+        "",
+        *(f"- {reason} ({count})" for reason, count in sorted(gaps.items())),
         "",
         "| Category | Name | Introduced Bot API | Source |",
         "|---|---|---|---|",
