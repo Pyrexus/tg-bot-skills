@@ -1,0 +1,7 @@
+{
+  "name": "tg-bot-skills/telegram-bot-php",
+  "description": "Small PHP Telegram Bot API polling starter",
+  "type": "project",
+  "require": {"php": ">=8.2", "ext-curl": "*", "ext-pdo": "*", "ext-pdo_sqlite": "*"},
+  "scripts": {"test": "php tests/run.php", "start": "php src/main.php"}
+}
