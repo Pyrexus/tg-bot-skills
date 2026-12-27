@@ -56,9 +56,11 @@ class Plan:
     library: str
     storage: str
     deploy_target: str
+    template_path: str | None
     formatting: str
     ui_language: str
     admin_features: str
+    database_decision: dict[str, object] = field(default_factory=dict)
     validation_requirements: list[str] = field(default_factory=list)
     questions: list[str] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
@@ -116,22 +118,221 @@ def normalize_storage(value: str | None) -> str | None:
     aliases = {
         "local sqlite": "sqlite",
         "sqlite3": "sqlite",
-        "postgres": "managed_sql",
-        "postgresql": "managed_sql",
-        "mysql": "managed_sql",
-        "mariadb": "managed_sql",
-        "remote sql": "managed_sql",
-        "postgres database": "managed_sql",
+        "postgres": "postgresql",
+        "postgresql": "postgresql",
+        "managed sql": "postgresql",
+        "managed postgres": "postgresql",
+        "postgres database": "postgresql",
+        "remote sql": "postgresql",
+        "mysql": "mysql",
+        "mariadb": "mysql",
+        "mongo": "mongodb_atlas",
+        "mongodb": "mongodb_atlas",
+        "mongodb atlas": "mongodb_atlas",
+        "supabase": "supabase_postgresql",
+        "supabase postgres": "supabase_postgresql",
+        "neon": "neon_postgresql",
+        "neon postgres": "neon_postgresql",
+        "turso": "turso_libsql",
+        "libsql": "turso_libsql",
+        "turso libsql": "turso_libsql",
         "cloudflare d1": "d1",
         "d1 database": "d1",
-        "cloudflare kv": "kv",
+        "cloudflare kv": "cloudflare_kv",
+        "kv": "cloudflare_kv",
         "durable object": "durable_objects",
         "durable objects": "durable_objects",
+        "hyperdrive": "postgresql",
         "telegram serverless database": "telegram_serverless_db",
         "serverless database": "telegram_serverless_db",
         "telegram serverless kv": "telegram_serverless_kv",
+        "telegram serverless cache": "telegram_serverless_cache",
+        "cache": "cache",
+        "redis": "redis",
+        "r2": "object_store",
+        "object storage": "object_store",
+        "object store": "object_store",
     }
     return aliases.get(value, value)
+
+
+def choose_database(
+    deploy_target: str,
+    stateful: bool,
+    requested: str | None,
+) -> tuple[str, dict[str, object]]:
+    """Choose storage and explain the decision without asking the user to pick."""
+    if requested:
+        provider = requested
+        source = "user-selected"
+    elif not stateful:
+        provider = "none"
+        source = "automatic"
+    elif deploy_target == "cloudflare_workers":
+        provider = "d1"
+        source = "automatic"
+    elif deploy_target == "telegram_serverless":
+        provider = "telegram_serverless_db"
+        source = "automatic"
+    else:
+        provider = "sqlite"
+        source = "automatic"
+
+    defaults = {
+        "none": {
+            "type": "none", "role": "no durable state",
+            "why": "No durable state was inferred, so a database would add unnecessary setup.",
+            "tradeoffs": ["State will not survive process restarts unless added later."],
+            "migration": "No schema migrations are needed.", "backup": "No database backup is needed.",
+            "upgrade": "Add storage when the bot must retain users, orders, settings, or conversation state.",
+            "template_status": "supported",
+        },
+        "sqlite": {
+            "type": "embedded relational SQL", "role": "system of record for a single bot instance",
+            "why": "SQLite is simple to operate for a small bot running as one persistent process.",
+            "tradeoffs": ["Keep the database file on persistent storage.", "SQLite allows one writer at a time, so sustained concurrent writes or multiple replicas are an upgrade signal."],
+            "migration": "Use ordered, versioned SQLite migrations and test them on a copy of production data.",
+            "backup": "Back up the database file consistently and test restore before relying on it.",
+            "upgrade": "Move to managed PostgreSQL before running multiple bot replicas or requiring sustained concurrent writes.",
+            "template_status": "supported by templates/python",
+        },
+        "d1": {
+            "type": "managed relational SQL", "role": "Worker system of record",
+            "why": "D1 is the native relational database binding for a light Cloudflare Worker bot.",
+            "tradeoffs": ["Use prepared statements and D1 batch operations.", "Check current database-size, request, and retention limits for the selected Cloudflare plan."],
+            "migration": "Keep SQL migration files under version control and apply local migrations in tests before remote deploy.",
+            "backup": "Choose and verify an export/restore and retention plan for the Cloudflare account.",
+            "upgrade": "Use a managed PostgreSQL service through a tested Worker-compatible driver when data or concurrency needs exceed the D1 plan.",
+            "template_status": "supported by templates/typescript-cloudflare",
+        },
+        "telegram_serverless_db": {
+            "type": "platform-managed relational SQL", "role": "Serverless bot system of record",
+            "why": "The built-in SQL database fits durable records without adding an external service to this constrained runtime.",
+            "tradeoffs": ["The documented database does not support foreign keys.", "Stay within current platform limits and use the platform SDK."],
+            "migration": "Deploy schema changes and run the separate platform migration command.",
+            "backup": "Confirm the current platform export and retention options before storing irreplaceable business records.",
+            "upgrade": "Move to an external managed SQL system or a VPS/container when platform database limits or workload guarantees require it.",
+            "template_status": "supported by templates/telegram-serverless",
+        },
+        "telegram_serverless_kv": {
+            "type": "platform key-value store", "role": "small keyed persistent state",
+            "why": "The request explicitly selected the Serverless key-value store for simple keyed values.",
+            "tradeoffs": ["Values are limited to 64 KB and TTL to 30 days.", "Consistent reads are rate-limited.", "Do not store relational orders or payment ledgers here."],
+            "migration": "Version the value shape and keep a compatibility reader during key migrations.",
+            "backup": "Use the platform's supported export or maintain a separate durable copy for data that cannot be recreated.",
+            "upgrade": "Use the built-in SQL database when records need relational queries, durable history, or atomic updates.",
+            "template_status": "supported by templates/telegram-serverless",
+        },
+        "cloudflare_kv": {
+            "type": "distributed key-value store", "role": "globally cached keyed values",
+            "why": "KV is designed for globally cached values that tolerate brief cross-location staleness.",
+            "tradeoffs": ["Reads may be briefly stale in other locations after a write.", "KV does not provide relational transactions."],
+            "migration": "Use versioned keys or a dual-read transition for key-shape changes.",
+            "backup": "Export important keys where required and keep a durable source for business records.",
+            "upgrade": "Use D1 or PostgreSQL for consistent relational updates and commerce state.",
+            "template_status": "documented, no KV starter adapter",
+        },
+        "durable_objects": {
+            "type": "stateful actor with SQLite-backed storage", "role": "serialized per-entity coordination",
+            "why": "Durable Objects fit a single chat, room, user, or workflow that needs ordered state changes.",
+            "tradeoffs": ["This is an actor model with per-object coordination, not a general SQL service for all bot data."],
+            "migration": "Version Durable Object storage and include compatibility for deployed object instances.",
+            "backup": "Use the documented Cloudflare recovery options and keep reconstructable data where practical.",
+            "upgrade": "Add D1 or PostgreSQL when the bot needs cross-entity relational queries.",
+            "template_status": "documented, no Durable Object starter adapter",
+        },
+        "postgresql": {
+            "type": "managed relational SQL", "role": "portable transactional system of record",
+            "why": "PostgreSQL fits concurrent orders, inventory, payments, and multiple bot instances.",
+            "tradeoffs": ["A database service, credentials, backups, and a runtime-compatible driver must be configured."],
+            "migration": "Use versioned SQL migrations and validate them against the selected provider before deployment.",
+            "backup": "Enable provider backups and test a restore into a separate database.",
+            "upgrade": "This is already the recommended upgrade for multiple replicas or sustained concurrent writes.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "supabase_postgresql": {
+            "type": "managed PostgreSQL", "role": "transactional system of record with optional Supabase services",
+            "why": "Supabase provides PostgreSQL plus optional auth, storage, and realtime features.",
+            "tradeoffs": ["Choose the correct pooler mode and connection path for serverless or edge execution."],
+            "migration": "Use PostgreSQL migrations and Supabase's supported deployment workflow.",
+            "backup": "Set a provider retention/export policy and test restore.",
+            "upgrade": "Use a pooler or dedicated plan when connection or capacity limits are reached.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "neon_postgresql": {
+            "type": "managed serverless PostgreSQL", "role": "transactional system of record",
+            "why": "Neon supplies PostgreSQL with serverless and edge-compatible access options.",
+            "tradeoffs": ["Select a documented driver/pooler for the target runtime and account for plan-specific scaling behavior."],
+            "migration": "Use PostgreSQL migrations and validate the selected driver against the target runtime.",
+            "backup": "Configure retention and restore testing for the chosen plan.",
+            "upgrade": "Choose a suitable compute/connection plan when cold starts or throughput no longer fit.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "turso_libsql": {
+            "type": "SQLite-compatible remote SQL", "role": "edge-oriented relational database",
+            "why": "Turso/libSQL fits teams that want SQLite-compatible SQL with a remote or edge deployment.",
+            "tradeoffs": ["Use an HTTP-compatible client where TCP is unavailable and define embedded-replica synchronization explicitly."],
+            "migration": "Keep SQLite-compatible migrations and test them against the selected libSQL service.",
+            "backup": "Verify provider export, retention, and replica recovery behavior.",
+            "upgrade": "Move to a centralized PostgreSQL service if replica synchronization or SQL compatibility becomes limiting.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "mongodb_atlas": {
+            "type": "managed document database", "role": "document system of record",
+            "why": "MongoDB fits data whose natural model and queries are nested documents.",
+            "tradeoffs": ["Choose it for document access patterns, not solely because Telegram sends JSON.", "Review indexes, transaction needs, backups, and the selected client API."],
+            "migration": "Version document schema changes and deploy compatible readers/writers.",
+            "backup": "Configure Atlas backup/retention and verify restore procedures.",
+            "upgrade": "Reconsider a relational database when joins, constraints, or multi-row commerce transactions dominate.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "mysql": {
+            "type": "managed relational SQL", "role": "transactional system of record",
+            "why": "MySQL/MariaDB fits an existing operational standard or required integration.",
+            "tradeoffs": ["Confirm SQL dialect, driver support, transaction semantics, and backup policy for the chosen service."],
+            "migration": "Use versioned provider-compatible SQL migrations.",
+            "backup": "Configure automated backup and test restore.",
+            "upgrade": "Choose a managed plan when one process cannot provide the needed availability or concurrency.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "redis": {
+            "type": "in-memory key-value/data-structure service", "role": "cache, rate limits, or short-lived coordination",
+            "why": "Redis is useful for expiring counters, cache entries, and coordination state.",
+            "tradeoffs": ["Persistence and eviction depend on the selected service and configuration.", "Keep durable orders and payments in a system of record."],
+            "migration": "Redis key formats need an explicit version and expiry plan.",
+            "backup": "Do not rely on Redis backup as the only copy of business records.",
+            "upgrade": "Add SQL when durable relational history or transactional constraints are required.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+        "object_store": {
+            "type": "object storage", "role": "binary files and exports",
+            "why": "Object storage is appropriate for media and generated files, with metadata in SQL.",
+            "tradeoffs": ["Do not use it for relational records or expose public objects without an access policy."],
+            "migration": "Version object key formats and maintain checksums and ownership metadata.",
+            "backup": "Use lifecycle and replication settings appropriate to retention and recovery needs.",
+            "upgrade": "Add SQL metadata when the bot needs searchable ownership, payment, or lifecycle records.",
+            "template_status": "documented, adapter not present in current starters",
+        },
+    }
+    decision = defaults.get(provider)
+    if decision is None:
+        decision = {
+            "type": "unrecognized", "role": "unknown", "why": "The requested database name has no reviewed decision record.",
+            "tradeoffs": [], "migration": "Do not generate migrations until the provider and driver are reviewed.",
+            "backup": "Confirm backups before deployment.", "upgrade": "Choose a supported database from references/database-selection.md.",
+            "template_status": "unsupported",
+        }
+    decision = {**decision, "provider": provider, "selection": source}
+
+    target_support = {
+        "vps_or_container": {"none", "sqlite"},
+        "cloudflare_workers": {"none", "d1"},
+        "telegram_serverless": {"none", "telegram_serverless_db", "telegram_serverless_kv"},
+    }
+    if provider not in target_support.get(deploy_target, {"none"}):
+        decision["template_status"] = "provider-specific adapter required"
+        decision["runtime_note"] = f"The current {deploy_target} starter does not contain a tested {provider} adapter. Keep this plan blocked until one is implemented and tested, or select its native default."
+    return provider, decision
 
 
 def infer_features(request: str) -> list[str]:
@@ -147,7 +348,7 @@ def infer_features(request: str) -> list[str]:
 
 def choose_client_library(language: str) -> str:
     return {
-        "python": "Kurigram (MTProto)",
+        "python": "Telethon",
         "typescript": "mtcute",
         "javascript": "mtcute",
         "go": "gotd/td",
@@ -166,17 +367,17 @@ def choose_bot_library(language: str, deploy_target: str, features: set[str]) ->
     if deploy_target == "telegram_serverless":
         return "plain JavaScript with the Telegram Serverless SDK"
     return {
-        "python": "pyTelegramBotAPI with raw Bot API fallback",
-        "typescript": "grammY with raw Bot API fallback",
-        "javascript": "node-telegram-bot-api with raw Bot API fallback",
+        "python": "Direct Bot API with Python requests",
+        "typescript": "grammY",
+        "javascript": "Direct Bot API with Node.js fetch",
         "go": "go-telegram/bot",
         "rust": "frankenstein",
-        "c++": "tgbot-cpp with raw Bot API fallback",
-        "java": "TelegramBots with raw Bot API fallback",
-        "kotlin": "TelegramBotAPI",
-        "c#": "Telegram.Bot",
-        "php": "php-telegram-bot with raw Bot API fallback",
-        "ruby": "telegram-bot-ruby with raw Bot API fallback",
+        "c++": "Direct Bot API with C++ libcurl",
+        "java": "Direct Bot API with Java HttpClient",
+        "kotlin": "Direct Bot API with Kotlin/JVM HttpClient",
+        "c#": "Direct Bot API with .NET HttpClient",
+        "php": "Direct Bot API with PHP cURL",
+        "ruby": "Direct Bot API with Ruby Net::HTTP",
     }.get(language, "grammY with raw Bot API fallback")
 
 
@@ -184,6 +385,9 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     answers = answers or Answers()
     text = request.strip()
     features = infer_features(text)
+    payment_answer = normalize(answers.payments)
+    if payment_answer and payment_answer not in {"no", "none", "no payments", "skip"} and "payments" not in features:
+        features.append("payments")
     feature_set = set(features)
 
     selected_api = normalize_api_type(answers.api_type)
@@ -193,8 +397,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         features.append("mtproto_session")
         feature_set.add("mtproto_session")
 
-    runtime = "long_running" if feature_set & HEAVY_FEATURES or api_type == "client_api" else "event_driven"
     hosting = normalize_hosting(answers.hosting)
+    runtime = "long_running" if feature_set & HEAVY_FEATURES or api_type == "client_api" or hosting == "vps_or_container" else "event_driven"
     no_vps = hosting in {"no_vps", "serverless_unspecified", "cloudflare_workers", "telegram_serverless"}
     if hosting == "cloudflare_workers":
         deploy_target = "cloudflare_workers"
@@ -215,6 +419,23 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     language_aliases = {"ts": "typescript", "js": "javascript", "node": "javascript", "csharp": "c#", ".net": "c#", "cpp": "c++"}
     language = language_aliases.get(language, language)
 
+    route_key = f"{api_type}:{deploy_target}:{language}"
+    template_path = {
+        "client_api:vps_or_container:python": "templates/python-client",
+        "bot_api:vps_or_container:python": "templates/python",
+        "bot_api:vps_or_container:go": "templates/go",
+        "bot_api:vps_or_container:rust": "templates/rust",
+        "bot_api:vps_or_container:java": "templates/java",
+        "bot_api:vps_or_container:kotlin": "templates/kotlin",
+        "bot_api:vps_or_container:c#": "templates/csharp",
+        "bot_api:vps_or_container:c++": "templates/cpp",
+        "bot_api:vps_or_container:php": "templates/php",
+        "bot_api:vps_or_container:ruby": "templates/ruby",
+        "bot_api:cloudflare_workers:typescript": "templates/typescript-cloudflare",
+        "bot_api:cloudflare_workers:javascript": "templates/typescript-cloudflare",
+        "bot_api:telegram_serverless:javascript": "templates/telegram-serverless",
+    }.get(route_key)
+
     blockers: list[str] = []
     assumptions: list[str] = []
     questions: list[str] = []
@@ -227,11 +448,13 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     if deploy_target == "telegram_serverless" and language != "javascript":
         blockers.append("Telegram Serverless uses plain JavaScript in its documented runtime. Choose JavaScript or select another host for the selected language.")
     supported_bot_languages = {"python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php", "ruby"}
-    supported_client_languages = {"python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php"}
+    supported_client_languages = {"python"}
     if api_type == "bot_api" and language not in supported_bot_languages:
         blockers.append(f"No maintained Bot API template route is recorded for {language}. Choose one of the supported languages or request a reviewed community template.")
     if api_type == "client_api" and language not in supported_client_languages:
         blockers.append(f"No client API template route is recorded for {language}. Choose a supported MTProto or TDLib language before generation.")
+    if template_path is None:
+        blockers.append(f"No runnable starter template exists for {api_type}, {language}, on {deploy_target}. Choose a supported route before generation.")
     if api_type == "client_api" and "client_read_dialogs" in feature_set:
         questions.append("Which dialogs may be read, and are they within your own account or otherwise explicitly authorized? Recommended default: read only a user-selected scope from the account owner; never scrape other users' private data.")
     if not answers.hosting:
@@ -246,8 +469,6 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         questions.append("Should users pay inside the bot? Recommended default: ask your payment provider for physical goods. Stars are for digital goods sold in Telegram.")
     if "marketplace" in feature_set and normalize(answers.payments) and normalize(answers.payments) not in {"stars", "telegram stars"}:
         assumptions.append("The selected external payment method must be verified and implemented according to the provider's API and Telegram's current rules for the goods being sold.")
-    if feature_set & {"marketplace", "payments", "moderation"} and answers.database is None:
-        questions.append("Do you already have a database? Recommended default: SQLite for one small bot instance.")
     if feature_set & {"marketplace", "moderation"} and answers.admin_features is None:
         questions.append("What should admins be able to manage? Recommended default: basic owner-only controls.")
     if answers.ui_language is None:
@@ -256,25 +477,17 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     formatting = normalize_formatting(answers.formatting)
     stateful_features = feature_set & {"marketplace", "moderation", "payments", "quiz", "client_read_dialogs", "ai_chat"}
     requested_storage = normalize_storage(answers.database)
-    if deploy_target == "cloudflare_workers" and stateful_features:
-        if requested_storage in {None, "sqlite", "local sqlite"}:
-            storage = "d1"
-            assumptions.append("Cloudflare D1 is selected because local SQLite files do not persist in Workers. Add a D1 binding and migrations to the generated project.")
-        else:
-            storage = requested_storage
-    elif deploy_target == "telegram_serverless" and stateful_features:
-        if requested_storage in {None, "sqlite", "local sqlite"}:
-            storage = "telegram_serverless_db"
-            assumptions.append("Telegram Serverless's built-in database is selected. Add schema declarations and apply migrations with the platform CLI when needed.")
-        else:
-            storage = requested_storage
-    elif requested_storage:
-        storage = requested_storage
-    elif stateful_features:
-        storage = "sqlite"
-        assumptions.append("SQLite is the default for a small first deployment. Use managed SQL when multiple instances or higher concurrency are needed.")
-    else:
-        storage = "none"
+    storage, database_decision = choose_database(deploy_target, bool(stateful_features), requested_storage)
+    if database_decision.get("runtime_note"):
+        blockers.append(str(database_decision["runtime_note"]))
+    if requested_storage is None and stateful_features:
+        assumptions.append(f"Database choice: {database_decision['provider']}. {database_decision['why']}")
+    if storage == "d1":
+        assumptions.append("Cloudflare D1 uses a persistent relational binding with SQL migrations. Local SQLite files do not persist in Workers.")
+    if storage == "telegram_serverless_db":
+        assumptions.append("Telegram Serverless's built-in SQL database is selected. Deploy the schema and run platform migrations when it changes.")
+    if storage == "sqlite":
+        assumptions.append("SQLite is selected for one small persistent bot process. Use PostgreSQL before multiple replicas or sustained concurrent writes.")
     if api_type == "client_api":
         library = choose_client_library(language)
     else:
@@ -290,7 +503,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
 
     validation_requirements: list[str] = []
     if "payments" in feature_set:
-        validation_requirements.append("payment_payloads_server_verified")
+        validation_requirements.extend(["payment_payloads_server_verified", "payment_state_persisted"])
     if "moderation" in feature_set:
         validation_requirements.append("admin_rights_checked")
     if "marketplace" in feature_set:
@@ -314,6 +527,8 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     if deploy_target in {"cloudflare_workers", "telegram_serverless"}:
         references.append("RESEARCH/hosting.md")
     references.append("RESEARCH/library_matrix.md")
+    if stateful_features or answers.database:
+        references.append("references/database-selection.md")
 
     return Plan(
         intent=text,
@@ -324,9 +539,11 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         library=library,
         storage=storage,
         deploy_target=deploy_target,
+        template_path=template_path,
         formatting=formatting,
         ui_language=normalize(answers.ui_language) or "language of request",
         admin_features=normalize(answers.admin_features) or ("basic owner-only controls" if feature_set & {"marketplace", "moderation"} else "none requested"),
+        database_decision=database_decision,
         validation_requirements=validation_requirements,
         questions=questions,
         assumptions=assumptions,

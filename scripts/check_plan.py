@@ -14,6 +14,24 @@ CATALOG = json.loads((ROOT / "references" / "capability_catalog.json").read_text
 
 def validate_plan(plan: dict) -> list[str]:
     errors: list[str] = []
+    template_path = plan.get("template_path")
+    if template_path is not None:
+        relative_template = Path(template_path)
+        if relative_template.is_absolute() or ".." in relative_template.parts:
+            errors.append("Template path must be a repository-relative path")
+        elif not (ROOT / relative_template).is_dir():
+            errors.append(f"Selected starter template does not exist: {template_path}")
+    elif not plan.get("blockers"):
+        errors.append("A buildable plan must select an existing starter template")
+
+    database_decision = plan.get("database_decision")
+    if not isinstance(database_decision, dict):
+        errors.append("Plan must include a database_decision with the selected provider and trade-offs")
+    elif database_decision.get("provider") != plan.get("storage"):
+        errors.append("Database decision provider must match selected storage")
+    elif not database_decision.get("why") or not database_decision.get("migration") or not database_decision.get("backup"):
+        errors.append("Database decision must explain rationale, migration, and backup/restore")
+
     library = CATALOG["libraries"].get(plan.get("library"))
     if not library:
         errors.append(f"No capability record exists for selected library: {plan.get('library')}")
