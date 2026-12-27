@@ -1,0 +1,4 @@
+interface:
+  display_name: "Telegram Bot Builder"
+  short_description: "Plan and build safe Telegram bot projects"
+  default_prompt: "Use $telegram-bot-builder to plan, implement, test, and deploy my Telegram bot request."

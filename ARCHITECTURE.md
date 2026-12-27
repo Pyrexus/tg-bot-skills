@@ -1,10 +1,10 @@
 # Telegram Bot Builder architecture
 
-Status: Phase 1 research baseline plus the first implementation skeleton. Reviewed on **2026-12-27**.
+Status: planner, database guidance, starter routes, and a starter-copying generator are implemented. Reviewed on **2026-12-27**.
 
 ## Product boundary
 
-The skill receives a plain-language bot request and produces a tested project with source code, configuration, documentation, tests, and deployment files. Version 1 covers Bot API bots and user-account/client API projects. Mini Apps are designed as a future extension and are outside v1.
+The skill agent receives a plain-language request, selects a validated starter, then adapts and tests that project. `scripts/generate_project.py` copies the starter and writes the request, plan, assumptions, and database decision. The copier does not write arbitrary feature handlers. Version 1 covers Bot API bots and a self-only Python Telethon starter. Mini Apps are designed as a future extension and are outside v1.
 
 The skill must be honest about evidence. It may generate code only after checking the selected library's support for the required feature, running the generated project's checks, and stating what was not run.
 
@@ -24,7 +24,7 @@ references/
   rich-messages.md
   hosting.md
   libraries/
-templates/<language>/
+templates/<language-or-runtime>/
 scripts/
 examples/
 evals/
@@ -42,16 +42,16 @@ The engine follows this order.
 4. **Runtime**. Classify the work as light event-driven, long-running, CPU-heavy, media-heavy, scheduled, or session-based.
 5. **Language**. Respect an explicit preference. Otherwise choose the language with the strongest support for the feature set and deployment target.
 6. **Library**. Select the best maintained library whose evidence covers the required API features. Use the raw HTTPS Bot API when a library lags or cannot represent a current type. Never silently downgrade a required feature.
-7. **Storage**. Choose no storage, SQLite, a managed SQL database, a key-value store, or an object store based on durability, concurrency, and host limits.
+7. **Storage**. Choose no storage, SQLite, PostgreSQL, a document database, a key-value store, a cache, or object storage based on data shape, durability, concurrency, and host limits. Use `references/database-selection.md` and explain the choice, migrations, backup/restore, portability, cost/limits, and upgrade trigger. Do not ask users to pick a database unless their existing provider or a compliance/cost constraint changes the implementation.
 8. **Deploy target**. Select VPS/container, Cloudflare Workers, Telegram Serverless, managed functions, or another target only when the runtime can satisfy the bot's work. Heavy work without a suitable host becomes a visible blocker with options.
-9. **Project plan**. Emit the file tree, pinned dependencies, environment variables, deployment files, tests, migration files, README, and troubleshooting notes.
+9. **Project plan**. Copy the selected starter, then implement request-specific handlers and domain files. Keep pinned dependencies, environment variables, deployment files, migrations, README, and troubleshooting notes consistent with the chosen route.
 10. **Verification**. Install, build, lint, run tests, run static secret checks, and execute safe API-independent smoke tests. Use live Telegram requests only with user-provided credentials and explicit authorization.
 
 ## Intake behavior
 
-The first reply extracts all possible requirements and asks one short round of questions only for choices that change the build. The recommended defaults are a Bot API bot, hybrid formatting, a VPS/container for heavy work, SQLite for a small single-instance bot, and a managed SQL database for concurrent production use. The agent states assumptions in plain language and replies in the user's language.
+The first reply extracts all possible requirements and asks one short round of questions only for choices that change the build. The recommended defaults are a Bot API bot, hybrid formatting, a VPS/container for heavy work, SQLite for a small single-instance bot, and PostgreSQL for concurrent production use. The agent selects database storage automatically and states assumptions in plain language and replies in the user's language.
 
-The questions are hosting, Bot API versus user account, rich/classic/hybrid formatting, whether the bot owner has Premium for custom emoji, database needs, payments, admin features, and UI language. A user-account request also gets the safety warning before generation.
+The questions are hosting, Bot API versus user account, rich/classic/hybrid formatting, whether the bot owner has Premium for custom emoji, payments, admin features, and UI language. Ask about a database only for an existing-provider, region, compliance, or material cost constraint. A user-account request also gets the safety warning before generation.
 
 ## Runtime routing
 
@@ -66,15 +66,15 @@ The questions are hosting, Bot API versus user account, rich/classic/hybrid form
 
 ## Formatting and interaction
 
-Rich messages are the default where the selected client and library support them. Classic HTML, MarkdownV2, and explicit entities remain available. Hybrid mode sends rich blocks when possible and a safe classic fallback otherwise. The generator validates UTF-8 length, block count, nesting, media attachments, table dimensions, and any feature-specific limit before sending.
+Rich messages are the default where the selected client and library support them. Classic HTML, MarkdownV2, and explicit entities remain available. Hybrid mode sends rich blocks when possible and a safe classic fallback otherwise. Python, Cloudflare, and Serverless starters include rich-message examples and shape checks. Other starters need feature-specific adaptation before such support can be claimed.
 
 Generated projects may use inline keyboards, reply keyboards, and rich-message buttons. Rich button styles are `primary`, `success`, `danger`, and `link`. `link` is used only where Telegram permits it. Button color follows meaning, with success for confirm or buy actions and danger for delete or cancel actions.
 
-Premium custom emoji IDs are configuration values. The generator requires a normal emoji fallback and degrades without errors when Premium or chat rules do not permit the custom emoji.
+Premium custom emoji IDs are configuration values. Generated projects need a normal emoji fallback and must degrade without errors when Premium or chat rules do not permit the custom emoji.
 
 ## Generated project contract
 
-Every generated project contains an entry point, handlers, services, a database layer, migrations, pinned dependencies, `.env.example`, `.gitignore`, a README, deployment files, error handling, retry-after handling, structured logging, tests, and a secrets checklist. The README includes BotFather steps, local setup, deploy, rollback, troubleshooting, and the exact test commands that were run.
+Each starter supplies an entry point, environment example, README, deployment setup, and a baseline test suite. Storage, migrations, error handling, retry behavior, logging, and feature coverage vary by starter. The skill agent checks and adds the pieces needed by the request before calling its output deploy-ready. The generated `BOT_SPEC.md` records assumptions and unanswered questions. The exact test commands and results must be reported.
 
 ## Security and refusal rules
 
@@ -82,6 +82,6 @@ Tokens, API IDs, API hashes, session strings, and private keys never appear in s
 
 ## Test and update plan
 
-Each template has install, build, lint, unit, and static secret checks in CI. Evals cover the fruit marketplace with and without a VPS, a PDF bot, group moderation, AI streaming, Telegram Serverless quiz, user-account automation, and a vague one-line request.
+CI has a workflow for each listed starter family. Evals check the main routing scenarios and selected safety invariants. They do not build every generated bot or establish live deployment behavior. Fresh-agent validation is still required before a release.
 
 The update workflow fetches the official Bot API Markdown index, types index, changelog, schema, and hosting documentation. It regenerates the coverage matrix, compares library evidence, runs template CI, and records any new unsupported feature. A new Telegram API version blocks a release when a required feature has no safe representation or raw fallback.
