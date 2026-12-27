@@ -1,0 +1,10 @@
+[package]
+name = "telegram-bot-rust"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+
+[dependencies]
+rusqlite = { version = "=0.44.0", features = ["bundled"] }
+teloxide = { version = "=0.17.0", default-features = false, features = ["ctrlc_handler", "rustls", "macros"] }
+tokio = { version = "=1.48.0", features = ["macros", "rt-multi-thread"] }
