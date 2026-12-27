@@ -12,6 +12,38 @@ from scripts.generate_project import generate
 
 
 class PackagingTests(unittest.TestCase):
+    def test_installed_skill_generates_all_twelve_starters(self):
+        prompts = {
+            "python": "Sell fruit on a VPS",
+            "python-client": "Use my personal account for Saved Messages on a VPS",
+            "typescript-cloudflare": "Sell fruit without a VPS",
+            "telegram-serverless": "Make a quiz on Telegram Serverless",
+            **{folder: f"Build a bot in {language} on my VPS" for folder, language in [
+                ("cpp", "C++"), ("csharp", "C#"), ("go", "Go"), ("rust", "Rust"),
+                ("java", "Java"), ("kotlin", "Kotlin"), ("php", "PHP"), ("ruby", "Ruby"),
+            ]},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            skill = base / package.NAME
+            package.copy_files(skill, package.sources())
+            for folder, prompt in prompts.items():
+                with self.subTest(folder=folder):
+                    output = base / folder
+                    # Script imports must resolve from the installed skill, outside the source checkout.
+                    command = [sys.executable, "-E", str(skill / "scripts/generate_project.py"), prompt, str(output)]
+                    process = subprocess.run(command, cwd=base, capture_output=True, text=True)
+                    self.assertEqual(process.returncode, 0, process.stderr + process.stdout)
+                    result = json.loads(process.stdout)
+                    self.assertEqual(result["template"], "templates/" + folder)
+                    paths = {p.relative_to(output) for p in output.rglob("*") if p.is_file()}
+                    self.assertEqual(paths, set(package.sources(result["template"])) |
+                                     {Path("BOT_SPEC.md"), Path("SKILL_PLAN.json")})
+                    for file in ("README.md", ".env.example", ".gitignore"):
+                        self.assertIn(Path(file), paths)
+                    if folder not in {"typescript-cloudflare", "telegram-serverless"}:
+                        self.assertIn(Path("Dockerfile"), paths)
+
     def test_manifest_matches_the_index(self):
         if not (package.ROOT / ".git").exists():
             self.skipTest("A Git index is required for this maintainer check")
