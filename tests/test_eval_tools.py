@@ -11,6 +11,60 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EvalToolTests(unittest.TestCase):
+    def test_generator_copies_selected_template_and_writes_plan(self):
+        from scripts.generate_project import generate
+        from scripts.plan_bot import Answers
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "generated-bot"
+            plan, errors = generate("Build a fruit marketplace bot", destination, Answers(hosting="vps"))
+            self.assertEqual(errors, [])
+            self.assertTrue((destination / "BOT_SPEC.md").is_file())
+            self.assertTrue((destination / "SKILL_PLAN.json").is_file())
+            self.assertIn("BOT_MODE=marketplace", (destination / ".env.example").read_text(encoding="utf-8"))
+            self.assertEqual(plan["template_path"], "templates/python")
+
+    def test_generator_refuses_existing_output(self):
+        from scripts.generate_project import generate
+        from scripts.plan_bot import Answers
+
+        with tempfile.TemporaryDirectory() as directory:
+            destination = Path(directory) / "existing"
+            destination.mkdir()
+            marker = destination / "keep.txt"
+            marker.write_text("preserve", encoding="utf-8")
+            _, errors = generate("Build a simple bot", destination, Answers(hosting="vps"))
+            self.assertIn("Output path already exists", errors[0])
+            self.assertEqual(marker.read_text(encoding="utf-8"), "preserve")
+
+    def test_generator_refuses_destination_inside_skill_repository(self):
+        from scripts.generate_project import generate
+        from scripts.plan_bot import Answers
+
+        destination = ROOT / "tests" / "must-not-generate-here"
+        _, errors = generate("Build a simple bot", destination, Answers(hosting="vps"))
+        self.assertIn("outside the skill repository", errors[0])
+
+    def test_generator_cli_accepts_utf8_bom_answers_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            destination = base / "marketplace"
+            answer_path = base / "answers.json"
+            answer_path.write_text(
+                json.dumps({"hosting": "vps", "language": "python", "api_type": "bot_api", "payments": "no"}),
+                encoding="utf-8-sig",
+            )
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "generate_project.py"),
+                 "Build a fruit marketplace", str(destination), "--answers", str(answer_path)],
+                cwd=ROOT,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("BOT_MODE=marketplace", (destination / ".env.example").read_text(encoding="utf-8"))
+
     def test_required_eval_cases_pass(self):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts" / "run_evals.py")],
