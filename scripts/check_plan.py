@@ -20,9 +20,14 @@ def validate_plan(plan: dict) -> list[str]:
     elif library["mode"] != plan.get("api_type"):
         errors.append(f"Selected library mode {library['mode']} does not match API type {plan.get('api_type')}")
 
+    allowed_storage = CATALOG.get("storage", {}).get(plan.get("deploy_target"))
+    if allowed_storage is not None and plan.get("storage") not in allowed_storage:
+        errors.append(f"Storage {plan.get('storage')} is not supported for {plan.get('deploy_target')}")
+
     for feature in plan.get("features", []):
         rule = CATALOG["feature_rules"].get(feature)
         if not rule:
+            errors.append(f"No capability rule exists for selected feature: {feature}")
             continue
         if plan.get("deploy_target") in rule.get("disallowed_deploy_targets", []):
             errors.append(f"Feature {feature} is incompatible with {plan.get('deploy_target')}")
@@ -30,6 +35,14 @@ def validate_plan(plan: dict) -> list[str]:
             errors.append(f"Feature {feature} requires API type {rule['requires_api_type']}")
         if rule.get("requires_runtime") and plan.get("runtime") not in rule["requires_runtime"]:
             errors.append(f"Feature {feature} requires runtime {rule['requires_runtime']}")
+        for requirement in rule.get("requires_validation", []):
+            if requirement not in plan.get("validation_requirements", []):
+                errors.append(f"Feature {feature} requires validation {requirement}")
+        if rule.get("requires_storage") and plan.get("storage") == "none":
+            expiry_requirement = rule.get("state_expiry_validation")
+            has_expiry = expiry_requirement in plan.get("validation_requirements", [])
+            if not has_expiry:
+                errors.append(f"Feature {feature} requires persistent or explicitly expiring state")
 
     if "rich_messages" in plan.get("features", []) and plan.get("formatting") not in {"rich", "hybrid", "classic"}:
         errors.append("Formatting must be rich, classic, or hybrid")
@@ -38,17 +51,21 @@ def validate_plan(plan: dict) -> list[str]:
     return errors
 
 
+def plan_is_valid(plan: dict) -> bool:
+    """A blocked plan is not buildable even when its structure is coherent."""
+    return not validate_plan(plan) and not plan.get("blockers")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("plan", nargs="?", help="JSON plan file, or use stdin")
-    parser.add_argument("--strict", action="store_true", help="return nonzero when the plan has blockers")
     args = parser.parse_args(argv)
     raw = Path(args.plan).read_text(encoding="utf-8") if args.plan else sys.stdin.read()
     plan = json.loads(raw)
     errors = validate_plan(plan)
-    result = {"valid": not errors, "errors": errors}
+    result = {"valid": plan_is_valid(plan), "errors": errors, "blockers": plan.get("blockers", [])}
     print(json.dumps(result, indent=2))
-    if errors or (args.strict and plan.get("blockers")):
+    if errors or not result["valid"]:
         return 1
     return 0
 

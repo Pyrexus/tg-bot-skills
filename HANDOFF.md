@@ -11,7 +11,7 @@ This file is the starting point for the next agent session. It is also kept curr
 - Coverage snapshot: **192 methods, 340 types, 30 update fields**
 - Phase 1 research and architecture: complete enough to begin implementation
 - Phase 2 implementation: planner, capability checker, Python VPS/container starter, Cloudflare TypeScript starter, and Telegram Serverless JavaScript starter are present
-- Local checks before current eval expansion: root suite 17 passed, Python template 7 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed
+- Current local checks: root suite 30 passed, Python template 7 passed, TypeScript Worker 4 passed, Serverless template 7 passed, research validator passed, secret scan passed
 - Eval harness now includes eight planner cases and one starter-project quality/safety case with repository path containment
 - Secret scan: common Telegram, GitHub, AWS, and private-key patterns with value-redacted findings
 - CI covers the same checks, including Python package installation and compile check
@@ -30,7 +30,7 @@ This file is the starting point for the next agent session. It is also kept curr
 
 ## Exact next step
 
-Prepare an isolated fresh-agent test against the current skill and evals. Then expand feature-specific project validation and decide which advertised capabilities are implemented in the starters versus documented as extension points. The new starter-project eval checks evidence and safety invariants. It does not establish that the templates implement every promised feature.
+Expand the templates and project-generation workflow beyond starter behavior. Add feature-specific implementation and generated-project checks for rich messages, reply keyboards, ephemeral responses, streaming, payments, persistence, and migrations. The current eval suite checks planner decisions and starter-project evidence. It does not establish that the templates implement every promised feature.
 
 ## Known open questions
 

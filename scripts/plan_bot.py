@@ -26,6 +26,8 @@ FEATURE_TERMS = {
     "ai_chat": ("ai chat", "chatbot", "llm", "streaming", "openai", "assistant"),
     "rich_messages": ("rich text", "rich message", "rich block", "formatted", "table", "quotation"),
     "streaming": ("stream", "streaming", "draft response"),
+    "quiz": ("quiz", "trivia", "question game"),
+    "client_read_dialogs": ("read dialogs", "read my dialogs", "read conversations", "conversation history", "chat history", "personal account dialogs"),
     "long_polling": ("long polling", "polling"),
     "queue_worker": ("queue", "worker", "background job"),
 }
@@ -57,6 +59,7 @@ class Plan:
     formatting: str
     ui_language: str
     admin_features: str
+    validation_requirements: list[str] = field(default_factory=list)
     questions: list[str] = field(default_factory=list)
     assumptions: list[str] = field(default_factory=list)
     blockers: list[str] = field(default_factory=list)
@@ -104,6 +107,31 @@ def normalize_formatting(value: str | None) -> str:
     if value.startswith("hybrid"):
         return "hybrid"
     return value
+
+
+def normalize_storage(value: str | None) -> str | None:
+    value = normalize(value)
+    if not value:
+        return None
+    aliases = {
+        "local sqlite": "sqlite",
+        "sqlite3": "sqlite",
+        "postgres": "managed_sql",
+        "postgresql": "managed_sql",
+        "mysql": "managed_sql",
+        "mariadb": "managed_sql",
+        "remote sql": "managed_sql",
+        "postgres database": "managed_sql",
+        "cloudflare d1": "d1",
+        "d1 database": "d1",
+        "cloudflare kv": "kv",
+        "durable object": "durable_objects",
+        "durable objects": "durable_objects",
+        "telegram serverless database": "telegram_serverless_db",
+        "serverless database": "telegram_serverless_db",
+        "telegram serverless kv": "telegram_serverless_kv",
+    }
+    return aliases.get(value, value)
 
 
 def infer_features(request: str) -> list[str]:
@@ -198,9 +226,17 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         blockers.append("Cloudflare Workers requires a JavaScript or TypeScript project. Choose TypeScript/JavaScript or use a VPS/container for the selected language.")
     if deploy_target == "telegram_serverless" and language != "javascript":
         blockers.append("Telegram Serverless uses plain JavaScript in its documented runtime. Choose JavaScript or select another host for the selected language.")
+    supported_bot_languages = {"python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php", "ruby"}
+    supported_client_languages = {"python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php"}
+    if api_type == "bot_api" and language not in supported_bot_languages:
+        blockers.append(f"No maintained Bot API template route is recorded for {language}. Choose one of the supported languages or request a reviewed community template.")
+    if api_type == "client_api" and language not in supported_client_languages:
+        blockers.append(f"No client API template route is recorded for {language}. Choose a supported MTProto or TDLib language before generation.")
+    if api_type == "client_api" and "client_read_dialogs" in feature_set:
+        questions.append("Which dialogs may be read, and are they within your own account or otherwise explicitly authorized? Recommended default: read only a user-selected scope from the account owner; never scrape other users' private data.")
     if not answers.hosting:
         questions.append("Do you have a VPS or container host? Recommended default: use a VPS/container for heavy work and Cloudflare Workers for a light webhook bot.")
-    if not answers.api_type:
+    if not answers.api_type and not any(term in text.lower() for term in CLIENT_TERMS):
         questions.append("Should this use a normal Bot API bot or your personal Telegram account? Recommended default: Bot API bot.")
     if not answers.formatting:
         questions.append("Do you want rich, classic, or hybrid formatting? Recommended default: hybrid with rich output and a classic fallback.")
@@ -218,9 +254,23 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         questions.append("What language should the bot use? Recommended default: the language of your request.")
 
     formatting = normalize_formatting(answers.formatting)
-    if answers.database:
-        storage = normalize(answers.database) or "none"
-    elif feature_set & {"marketplace", "moderation", "payments"}:
+    stateful_features = feature_set & {"marketplace", "moderation", "payments", "quiz", "client_read_dialogs", "ai_chat"}
+    requested_storage = normalize_storage(answers.database)
+    if deploy_target == "cloudflare_workers" and stateful_features:
+        if requested_storage in {None, "sqlite", "local sqlite"}:
+            storage = "d1"
+            assumptions.append("Cloudflare D1 is selected because local SQLite files do not persist in Workers. Add a D1 binding and migrations to the generated project.")
+        else:
+            storage = requested_storage
+    elif deploy_target == "telegram_serverless" and stateful_features:
+        if requested_storage in {None, "sqlite", "local sqlite"}:
+            storage = "telegram_serverless_db"
+            assumptions.append("Telegram Serverless's built-in database is selected. Add schema declarations and apply migrations with the platform CLI when needed.")
+        else:
+            storage = requested_storage
+    elif requested_storage:
+        storage = requested_storage
+    elif stateful_features:
         storage = "sqlite"
         assumptions.append("SQLite is the default for a small first deployment. Use managed SQL when multiple instances or higher concurrency are needed.")
     else:
@@ -238,7 +288,25 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
     if api_type == "client_api":
         assumptions.append("User-account automation is opt-in and will reject spam, scraping private data, mass adding, and account abuse.")
 
-    references = ["references/decision-engine.md", "RESEARCH/official_telegram.md"]
+    validation_requirements: list[str] = []
+    if "payments" in feature_set:
+        validation_requirements.append("payment_payloads_server_verified")
+    if "moderation" in feature_set:
+        validation_requirements.append("admin_rights_checked")
+    if "marketplace" in feature_set:
+        validation_requirements.append("catalog_changes_authorized")
+    if "rich_messages" in feature_set:
+        validation_requirements.append("classic_fallback_defined")
+    if "streaming" in feature_set:
+        validation_requirements.extend(["streaming_update_rate_bounded", "streaming_output_length_bounded"])
+    if "ai_chat" in feature_set:
+        validation_requirements.extend(["model_provider_configured_as_secret", "conversation_state_bounded_or_persisted"])
+    if "client_read_dialogs" in feature_set:
+        validation_requirements.extend(["dialog_scope_explicitly_authorized", "private_data_scraping_prohibited"])
+    if "quiz" in feature_set:
+        validation_requirements.append("quiz_state_persisted_or_expiry_defined")
+
+    references = ["references/decision-engine.md", "references/safety-and-quality.md", "RESEARCH/official_telegram.md"]
     if "rich_messages" in feature_set:
         references.append("references/rich-messages.md")
     if api_type == "client_api":
@@ -259,6 +327,7 @@ def build_plan(request: str, answers: Answers | None = None) -> Plan:
         formatting=formatting,
         ui_language=normalize(answers.ui_language) or "language of request",
         admin_features=normalize(answers.admin_features) or ("basic owner-only controls" if feature_set & {"marketplace", "moderation"} else "none requested"),
+        validation_requirements=validation_requirements,
         questions=questions,
         assumptions=assumptions,
         blockers=blockers,

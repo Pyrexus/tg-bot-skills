@@ -65,6 +65,23 @@ class PlannerTests(unittest.TestCase):
         self.assertIn("payments", plan.features)
         self.assertTrue(any("external payment" in item for item in plan.assumptions))
 
+    def test_personal_dialog_request_prompts_for_authorized_scope(self):
+        plan = build_plan("Read my personal account dialogs", Answers(hosting="VPS", language="python"))
+        self.assertIn("client_read_dialogs", plan.features)
+        self.assertTrue(any("explicitly authorized" in question for question in plan.questions))
+
+    def test_stateful_cloudflare_plan_uses_d1(self):
+        plan = build_plan("Create a quiz bot", Answers(hosting="Cloudflare Workers"))
+        self.assertEqual(plan.storage, "d1")
+
+    def test_sql_database_alias_is_normalized(self):
+        plan = build_plan("Build a marketplace bot", Answers(hosting="VPS", database="PostgreSQL"))
+        self.assertEqual(plan.storage, "managed_sql")
+
+    def test_unsupported_language_is_blocked(self):
+        plan = build_plan("Build a simple bot", Answers(hosting="VPS", language="elixir"))
+        self.assertTrue(any("No maintained Bot API template route" in item for item in plan.blockers))
+
 
 if __name__ == "__main__":
     unittest.main()

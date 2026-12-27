@@ -21,16 +21,17 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 15. Add a deterministic eval runner for the initial eight planner and capability cases.
 16. Add tests for eval failure handling and a CI secret scan that never prints token values.
 17. Extend evaluations to check starter-project safety, feature documentation, and truthful live-test status. Reject path escapes in project checks.
+18. Add regression coverage for blocked plans, unsupported languages, persistent-storage routing, high-risk feature validations, personal-dialog authorization, and invalid CLI gate results.
 
 ## Remaining build milestones
 
-18. Complete and validate library capability records and raw Bot API fallback helpers.
-19. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
-20. Implement or explicitly defer the remaining language templates with maintenance evidence.
-21. Add maintained MTProto and TDLib paths with safe session handling.
-22. Add deployment templates for other supported managed platforms.
-23. Expand evals from starter-project evidence into generated-project quality and fresh-agent testing.
-24. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
+19. Complete and validate library capability records and raw Bot API fallback helpers.
+20. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
+21. Implement or explicitly defer the remaining language templates with maintenance evidence.
+22. Add maintained MTProto and TDLib paths with safe session handling.
+23. Add deployment templates for other supported managed platforms.
+24. Expand evals from starter-project evidence into generated-project quality and fresh-agent testing.
+25. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
 
 ## Current limits
 

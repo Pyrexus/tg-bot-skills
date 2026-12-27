@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Tightened planner and capability gates for marketplace state, feature-specific validation, storage compatibility, unsupported languages, scheduled work, and long polling.
+- Added regression coverage for user-account dialog authorization and the checker’s blocked-plan exit behavior.
+- Added SQL storage aliases and routed stateful Cloudflare plans to D1 instead of local SQLite.
 - Added the Phase 1 research and architecture package.
 - Added an official-source Bot API coverage generator for methods, types, and update fields.
 - Added current library metadata and evidence-backed support notes.
