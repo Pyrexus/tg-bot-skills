@@ -31,6 +31,12 @@ def project_profile(plan: dict) -> dict:
     mode = "starter"
     steps = ["Implement the requested behavior and remove unrelated example commands."]
     pending = features - {"long_polling", "mtproto_session", "rich_messages"}
+    if "quiz" in features and template == "templates/telegram-serverless":
+        mode = "quiz"
+        pending.discard("quiz")
+        steps = ["Review the questions and answers in tgcloud/lib/quiz-config.js.",
+                 "Run npm ci and npm test. After login, deploy and apply the quiz_progress migration.",
+                 "Try /quiz, /resume and /score in a private chat. A new /quiz resets the current score."]
     if ("marketplace" in features and template in {"templates/python", "templates/typescript-cloudflare"}
             and re.search(r"\b(?:fruits?|apples?|bananas?|oranges?)\b", plan["intent"], re.I)):
         mode = "marketplace"
@@ -137,7 +143,11 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
     except (OSError, ValueError) as exc:
         return plan, [f"Cannot copy starter. {exc}"]
     plan["project"] = project_profile(plan)
-    if plan["project"]["mode"] == "marketplace" and plan["template_path"] == "templates/typescript-cloudflare":
+    if plan["project"]["mode"] == "quiz":
+        config = target / "tgcloud/lib/quiz-config.js"
+        content = config.read_text(encoding="utf-8").replace('const mode = "demo"', 'const mode = "quiz"')
+        config.write_text(content, encoding="utf-8")
+    elif plan["project"]["mode"] == "marketplace" and plan["template_path"] == "templates/typescript-cloudflare":
         config = target / "wrangler.jsonc"
         worker = json.loads(config.read_text(encoding="utf-8"))
         worker["vars"]["BOT_MODE"] = "marketplace"

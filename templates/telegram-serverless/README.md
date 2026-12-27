@@ -19,7 +19,7 @@ A plain-JavaScript Telegram Bot API starter for Telegram's managed Serverless ru
 
 ## Requirements and setup
 
-1. Install Node.js 18 or newer and npm.
+1. Install Node.js 24 or newer and npm for the offline SQLite tests.
 2. Create a bot with `@BotFather`, then turn on Serverless for that bot in `@BotFather`.
 3. Copy the separate CLI access token from `@BotFather` → your bot → Serverless → CLI Access.
 4. Install the local CLI and run the offline tests.
@@ -33,6 +33,12 @@ npm run login
 `npm run login` stores the CLI credential under `.tgcloud/`, which is ignored by Git. The CLI credential is separate from the normal Bot API token. Do not commit either credential.
 
 For automation, provide the CLI access token as the `TGCLOUD_TOKEN` process environment variable. The CLI does not automatically load `.env` files.
+
+## Private quiz mode
+
+Set `mode` to `"quiz"` in `tgcloud/lib/quiz-config.js`. A generated Serverless quiz already selects this mode. Edit the sample questions there. Use 1–50 questions with 2–6 distinct options each. The first option has index 0. Increase `version` when changing questions so old buttons expire. Run `npm test` after editing.
+
+After deployment and migration, send `/quiz` or `/start` in a private chat. Each tap advances one question. Use `/resume` or `/score` to recover the current question or see the final result. Starting again replaces the last round. The SQL table `quiz_progress` keeps one row per player. Conditional updates prevent duplicate answers from increasing the score. Demo commands and checkout are disabled in this mode.
 
 ## Deploy
 

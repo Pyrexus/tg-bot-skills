@@ -148,12 +148,15 @@ templates/telegram-serverless/README.md
 templates/telegram-serverless/package-lock.json
 templates/telegram-serverless/package.json
 templates/telegram-serverless/test/messages.test.js
+templates/telegram-serverless/test/quiz.test.js
 templates/telegram-serverless/tgcloud.jsonc
 templates/telegram-serverless/tgcloud/handlers/callback_query.js
 templates/telegram-serverless/tgcloud/handlers/message.js
 templates/telegram-serverless/tgcloud/handlers/pre_checkout_query.js
 templates/telegram-serverless/tgcloud/lib/messages.js
 templates/telegram-serverless/tgcloud/lib/payments.js
+templates/telegram-serverless/tgcloud/lib/quiz-config.js
+templates/telegram-serverless/tgcloud/lib/quiz.js
 templates/telegram-serverless/tgcloud/lib/storage.js
 templates/telegram-serverless/tgcloud/lib/streaming.js
 templates/telegram-serverless/tgcloud/schema.js

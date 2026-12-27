@@ -1,4 +1,6 @@
 import { api, cache, db, kv } from "sdk";
+import { mode } from "../lib/quiz-config.js";
+import { quizMessage } from "../lib/quiz.js";
 import { sql } from "sdk/db";
 import { buildMessageReply, validateRichMessage } from "../lib/messages.js";
 import { counters, starPayments } from "../schema.js";
@@ -20,6 +22,8 @@ async function recordChatMessage(chatId) {
 }
 
 export default async function (message) {
+  if (mode === "quiz") return quizMessage(api, db, message);
+  if (mode !== "demo") throw new Error("Unknown bot mode");
   if (message.text?.trim().match(/^\/stream(?:@[a-z0-9_]+)?(?:\s|$)/i)) {
     if (message.chat.type !== "private") {
       await api.sendMessage({ chat_id: message.chat.id, text: "Draft streaming is available in a private chat." });

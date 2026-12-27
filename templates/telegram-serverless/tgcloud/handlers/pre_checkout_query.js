@@ -1,8 +1,9 @@
 import { api } from "sdk";
+import { mode } from "../lib/quiz-config.js";
 import { DEMO_INVOICE_PAYLOAD, DEMO_STARS_PRICE, validateDemoPreCheckout } from "../lib/payments.js";
 
 export default async function (query) {
-  const valid = validateDemoPreCheckout(query);
+  const valid = mode === "demo" && validateDemoPreCheckout(query);
 
   // Keep this path short because Telegram expects an answer within 10 seconds.
   await api.answerPreCheckoutQuery({

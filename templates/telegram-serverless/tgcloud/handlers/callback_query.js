@@ -1,7 +1,11 @@
-import { api } from "sdk";
+import { api, db } from "sdk";
+import { mode } from "../lib/quiz-config.js";
+import { quizAnswer } from "../lib/quiz.js";
 import { buildCallbackReply } from "../lib/messages.js";
 
 export default async function (callbackQuery) {
+  if (mode === "quiz") return quizAnswer(api, db, callbackQuery);
+  if (mode !== "demo") throw new Error("Unknown bot mode");
   const reply = buildCallbackReply(callbackQuery);
   if (!reply) return;
 

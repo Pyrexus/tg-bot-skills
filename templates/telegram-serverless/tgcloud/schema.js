@@ -1,5 +1,13 @@
 import { integer, table, text } from "sdk/db";
 
+export const quizProgress = table("quiz_progress", {
+  userId: integer("user_id").primaryKey(),
+  revision: integer("revision").notNull(),
+  round: integer("round").notNull(),
+  step: integer("step").notNull(),
+  score: integer("score").notNull(),
+});
+
 // Durable relational state belongs in the built-in SQLite-backed database.
 export const counters = table("counters", {
   chatId: integer("chat_id").primaryKey(),

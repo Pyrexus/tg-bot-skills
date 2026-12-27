@@ -11,6 +11,17 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class EvalToolTests(unittest.TestCase):
+    def test_quiz_request_activates_the_serverless_handlers(self):
+        from scripts.generate_project import generate
+
+        with tempfile.TemporaryDirectory() as directory:
+            bot = Path(directory) / "quiz"
+            plan, errors = generate("Build a trivia quiz on Telegram Serverless", bot)
+            self.assertFalse(errors)
+            self.assertEqual(plan["project"]["mode"], "quiz")
+            self.assertIn('const mode = "quiz"', (bot / "tgcloud/lib/quiz-config.js").read_text(encoding="utf-8"))
+            self.assertIn("quiz_progress", (bot / "tgcloud/schema.js").read_text(encoding="utf-8"))
+
     def test_generated_worker_activates_the_shop_and_reports_provider_gaps(self):
         from scripts.generate_project import generate
 
