@@ -5,6 +5,7 @@
 - Added rich-message examples, reply keyboards, callback actions, callback-linked ephemeral replies, and common payload validation to the Cloudflare Worker and Telegram Serverless starters. The Python starter now demonstrates ephemeral callback replies too.
 - Expanded starter-project quality evals to check rich-message and keyboard evidence across all three templates.
 - Excluded locally saved Codex conversation exports from Git and repository secret scans.
+- Added missing capability records for two planner-selected library routes and regression coverage for all Bot API and client-API language routes.
 
 ## Unreleased
 

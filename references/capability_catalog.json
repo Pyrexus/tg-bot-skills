@@ -25,10 +25,12 @@
   "libraries": {
     "pyTelegramBotAPI with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "unverified"},
     "grammY": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "unverified"},
+    "grammY with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "unverified"},
     "node-telegram-bot-api with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "wire coverage, detail unverified"},
     "go-telegram/bot": {"mode": "bot_api", "support_evidence": "verified 10.5", "raw_fallback": true, "rich_blocks": "models present, detail unverified"},
     "frankenstein": {"mode": "bot_api", "support_evidence": "verified 10.5 README claim", "raw_fallback": true, "rich_blocks": "detail unverified"},
     "TelegramBotAPI": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "detail unverified"},
+    "TelegramBots with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "Bot API coverage unverified", "raw_fallback": true, "rich_blocks": "unverified"},
     "Telegram.Bot": {"mode": "bot_api", "support_evidence": "verified 10.5 badge", "raw_fallback": true, "rich_blocks": "detail unverified"},
     "tgbot-cpp with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "unverified", "raw_fallback": true, "rich_blocks": "unverified"},
     "php-telegram-bot with raw Bot API fallback": {"mode": "bot_api", "support_evidence": "unverified", "raw_fallback": true, "rich_blocks": "unverified"},

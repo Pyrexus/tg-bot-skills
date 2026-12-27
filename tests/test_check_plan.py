@@ -23,6 +23,21 @@ class CapabilityCheckerTests(unittest.TestCase):
         plan = build_plan("Read my personal account dialogs", Answers(hosting="vps", language="python"))
         self.assertEqual(validate_plan(plan.__dict__), [])
 
+    def test_all_recorded_language_library_routes_have_capability_records(self):
+        bot_languages = ["python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php", "ruby"]
+        client_languages = ["python", "typescript", "javascript", "go", "rust", "c++", "java", "kotlin", "c#", "php"]
+        for language in bot_languages:
+            with self.subTest(api_type="bot_api", language=language):
+                plan = build_plan("Build a Telegram bot", Answers(hosting="vps", language=language))
+                self.assertEqual(validate_plan(plan.__dict__), [])
+        for language in client_languages:
+            with self.subTest(api_type="client_api", language=language):
+                plan = build_plan(
+                    "Automate my personal account to read dialogs",
+                    Answers(hosting="vps", language=language, api_type="client_api"),
+                )
+                self.assertEqual(validate_plan(plan.__dict__), [])
+
     def test_blocked_plan_is_not_valid(self):
         plan = build_plan("Create PDF invoices", Answers(hosting="no VPS"))
         self.assertFalse(plan_is_valid(plan.__dict__))
