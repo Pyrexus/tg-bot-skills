@@ -48,3 +48,11 @@ jobs:
         run: npm ci --prefix templates/telegram-serverless
       - name: Test Telegram Serverless template
         run: npm test --prefix templates/telegram-serverless
+      - name: Package the validated skill
+        run: python scripts/package_skill.py --zip telegram-bot-builder.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: telegram-bot-builder
+          path: telegram-bot-builder.zip
+          archive: false
+          if-no-files-found: error

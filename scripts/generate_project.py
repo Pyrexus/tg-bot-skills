@@ -5,7 +5,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -13,9 +12,13 @@ from pathlib import Path
 try:
     from .check_plan import plan_is_valid, validate_plan
     from .plan_bot import Answers, build_plan
+    from .package_skill import copy_files, sources
+    from .check_secrets import PATTERNS
 except ImportError:
     from check_plan import plan_is_valid, validate_plan
     from plan_bot import Answers, build_plan
+    from package_skill import copy_files, sources
+    from check_secrets import PATTERNS
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -70,6 +73,13 @@ This generator copies a tested starter and records the requested product behavio
 
 
 def generate(request: str, destination: Path, answers: Answers | None = None) -> tuple[dict, list[str]]:
+    if not request.strip():
+        return {}, ["Describe the bot before generating a project."]
+    fields = asdict(answers or Answers())
+    if any(v is not None and not isinstance(v, str) for v in fields.values()):
+        return {}, ["Answer values must be strings or null."]
+    if any(pattern.search(value) for _, pattern in PATTERNS for value in [request, *fields.values()] if value):
+        return {}, ["Remove credentials from the request and answers. Configure them privately after generation."]
     plan = asdict(build_plan(request, answers))
     errors = validate_plan(plan)
     if errors or not plan_is_valid(plan):
@@ -77,7 +87,10 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
         return plan, reasons
 
     template = (ROOT / plan["template_path"]).resolve()
-    target = destination.expanduser().resolve()
+    destination = destination.expanduser()
+    if destination.is_symlink() or destination.is_junction():
+        return plan, ["Choose a new directory instead of a link."]
+    target = destination.resolve()
     if target == ROOT or ROOT in target.parents:
         return plan, ["Choose an output directory outside the skill repository."]
     if target.exists():
@@ -85,7 +98,10 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
     if not template.is_dir():
         return plan, [f"Starter directory is missing: {plan['template_path']}"]
 
-    shutil.copytree(template, target, ignore=shutil.ignore_patterns(".env", ".tgcloud", "node_modules", "__pycache__", ".pytest_cache", "build", "dist", "target", ".gradle", "bin", "obj"))
+    try:
+        copy_files(target, sources(plan["template_path"]))
+    except (OSError, ValueError) as exc:
+        return plan, [f"Cannot copy starter. {exc}"]
     if "marketplace" in plan["features"] and plan["template_path"] == "templates/python":
         env_example = target / ".env.example"
         env_text = env_example.read_text(encoding="utf-8")
@@ -103,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         answers_data = json.loads(args.answers.read_text(encoding="utf-8-sig")) if args.answers else {}
+        if not isinstance(answers_data, dict):
+            raise ValueError("Answers must be a JSON object.")
         accepted = set(Answers.__dataclass_fields__)
         unknown = sorted(set(answers_data) - accepted)
         if unknown:
