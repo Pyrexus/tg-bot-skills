@@ -1,5 +1,5 @@
 # Templates
 
-The current templates are `python/` for long-running VPS/container bots and `typescript-cloudflare/` for light event-driven webhook bots. Both have install, compile/typecheck, and test commands in CI. Every template must document deployment constraints and pass these checks before it is listed as supported in the skill.
+The current templates are `python/` for long-running VPS/container bots, `typescript-cloudflare/` for light event-driven webhook bots, and `telegram-serverless/` for Telegram's plain-JavaScript managed runtime. They have install and automated test commands in CI. The Python and Cloudflare projects also have compile/typecheck checks. Every template must document deployment constraints and pass these checks before it is listed as supported in the skill.
 
-The next implementation target is plain JavaScript on Telegram Serverless. Additional languages follow the evidence and CI gates in `ROADMAP.md`.
+The next implementation targets are missing feature helpers and eval coverage, followed by additional languages. See `ROADMAP.md` for the current sequence.

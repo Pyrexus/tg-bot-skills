@@ -1,0 +1,6 @@
+{
+  // Keep platform-wide schedules here when this bot needs them.
+  // "schedules": {
+  //   "daily-check": { "task": "check", "cron": "0 6 * * *" }
+  // }
+}

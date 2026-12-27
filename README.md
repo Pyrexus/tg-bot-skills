@@ -4,7 +4,7 @@ An open-source agent skill that turns a plain-language Telegram bot request into
 
 ## Implementation status
 
-The repository now includes a deterministic request planner, capability and hosting checks, a raw Bot API Python starter for VPS/container deployments, and a grammY webhook Worker starter for Cloudflare. Research, planner, and both template test suites are wired into CI. This is an early implementation and is not yet a complete multi-language bot builder. Mini Apps are intentionally deferred from v1.
+The repository now includes a deterministic request planner, capability and hosting checks, a raw Bot API Python starter for VPS/container deployments, a grammY webhook Worker starter for Cloudflare, and a plain JavaScript starter for Telegram Serverless. Research, planner, and all three template test suites are wired into CI. This is an early implementation and is not yet a complete multi-language bot builder. Mini Apps are intentionally deferred from v1.
 
 ## Start here
 
@@ -15,6 +15,9 @@ The repository now includes a deterministic request planner, capability and host
 - [`scripts/generate_bot_api_matrix.py`](scripts/generate_bot_api_matrix.py) refreshes the method, type, and update inventory from Telegram's official Markdown pages.
 - [`templates/python/`](templates/python/) contains the long-polling Python VPS/container starter.
 - [`templates/typescript-cloudflare/`](templates/typescript-cloudflare/) contains the light-work webhook starter.
+- [`templates/telegram-serverless/`](templates/telegram-serverless/) contains the plain JavaScript starter for Telegram's managed runtime.
+- [`scripts/run_evals.py`](scripts/run_evals.py) checks planner and hosting decisions against the required eval cases.
+- [`scripts/check_secrets.py`](scripts/check_secrets.py) scans repository text files for common hard-coded credentials.
 
 ## Research snapshot
 

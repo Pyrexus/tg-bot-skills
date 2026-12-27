@@ -17,21 +17,24 @@ The roadmap is ordered so each milestone leaves a usable, reviewable repository 
 11. Add an initial grammY webhook template for Cloudflare Workers.
 12. Add CI checks for research, planner, Python template install/tests/compile, and TypeScript template install/typecheck/tests.
 13. Add focused tests for webhook-secret rejection and preventing request exceptions from exposing Python bot tokens.
+14. Add a plain-JavaScript Telegram Serverless starter with pinned CLI, runtime-boundary checks, offline tests, and CI.
+15. Add a deterministic eval runner for the initial eight planner and capability cases.
+16. Add tests for eval failure handling and a CI secret scan that never prints token values.
 
 ## Remaining build milestones
 
-14. Complete and validate library capability records and raw Bot API fallback helpers.
-15. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
-16. Add the plain JavaScript Telegram Serverless template, then implement or explicitly defer the remaining language templates with maintenance evidence.
-17. Add maintained MTProto and TDLib paths with safe session handling.
-18. Add deployment templates for Telegram Serverless and other supported managed platforms.
-19. Add an eval harness and run the fruit marketplace, PDF, moderation, streaming, serverless, user-account, and vague-request cases.
-20. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
+17. Complete and validate library capability records and raw Bot API fallback helpers.
+18. Add rich-message blocks, reply-keyboard and rich-button behavior, ephemeral responses, streaming, payment checks, migrations, and feature-specific validation.
+19. Implement or explicitly defer the remaining language templates with maintenance evidence.
+20. Add maintained MTProto and TDLib paths with safe session handling.
+21. Add deployment templates for other supported managed platforms.
+22. Expand evals from planner routing into generated-project quality and fresh-agent testing.
+23. Run all template CI, test generated projects safely, document live-test prerequisites, and publish a release report.
 
 ## Current limits
 
-- The two templates are starter projects. They do not yet implement every feature promised by the generated-project contract.
-- There is no plain-JavaScript Telegram Serverless template or complete set of language/client templates yet.
+- The three templates are starter projects. They do not yet implement every feature promised by the generated-project contract.
+- The template set is incomplete. Lower-priority language and client-API templates remain unimplemented.
 - Rich-message coverage, payments, streaming, migrations, eval automation, fresh-agent testing, and a full release report remain incomplete.
 - No template has made a live Telegram request because no bot credentials or test chat were supplied.
 

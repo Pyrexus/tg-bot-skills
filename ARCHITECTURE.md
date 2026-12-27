@@ -58,8 +58,9 @@ The questions are hosting, Bot API versus user account, rich/classic/hybrid form
 | Workload | Preferred route |
 |---|---|
 | Light Bot API events without a server | TypeScript with grammY on Cloudflare Workers using webhooks, or plain JavaScript on Telegram Serverless when the restrictions fit |
+| Bounded Telegram-native reminders and scheduled maintenance | Telegram Serverless tasks/schedules are available, though the planner conservatively routes scheduled jobs to VPS/container per the product brief |
 | Standard bot with durable state | Python, TypeScript, Go, Rust, Java, Kotlin, C#, PHP, or Ruby on a container or VPS |
-| PDF, media processing, scheduled jobs, queue workers | VPS or container with a long-running process |
+| PDF, media processing, long-running jobs, queue workers | VPS or container with a long-running process |
 | MTProto session or user-account automation | VPS/container and a maintained client library |
 | API feature newer than the selected wrapper | Raw HTTPS Bot API request with explicit type validation |
 

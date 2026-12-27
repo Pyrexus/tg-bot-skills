@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createWorker } from "../src/index.js";
 
 const env = {
-  BOT_TOKEN: "123456:unit-test-placeholder",
+  BOT_TOKEN: "123456:test-placeholder",
   TELEGRAM_WEBHOOK_SECRET: "unit-test-secret-value-which-is-long-enough",
 };
 
