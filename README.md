@@ -19,6 +19,7 @@ The project copier creates a new folder from a starter and writes `BOT_SPEC.md` 
 - [`references/bot-playbooks.md`](references/bot-playbooks.md) covers shops, AI, games/RPGs, moderation, file transfer, and button-driven bots.
 - [`references/booking.md`](references/booking.md) covers durable appointment reservations, slot concurrency, deposits, timezones, and the tests needed before claiming a booking flow works.
 - [`references/ai-providers.md`](references/ai-providers.md) records AI provider boundaries and tested versus experimental routes.
+- [`RESEARCH/pattern-projects.md`](RESEARCH/pattern-projects.md) records reviewed, licensed project examples, their useful patterns, and what they do not prove.
 - [`references/database-selection.md`](references/database-selection.md) explains database choices, provider fit, migrations, backups, portability, and upgrade triggers.
 - [`templates/README.md`](templates/README.md) lists every runnable route, its language/runtime, API approach, and storage example.
 - [`ROADMAP.md`](ROADMAP.md) lists ordered build tasks.

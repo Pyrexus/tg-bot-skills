@@ -31,11 +31,11 @@
     },
     "games, quizzes, and RPGs": {
       "terms": ["game", "games", "quiz", "rpg", "turn", "game state", "buttons", "callback"],
-      "files": ["references/bot-playbooks.md", "references/rich-messages.md", "templates/telegram-serverless/tgcloud/lib/quiz.js", "templates/telegram-serverless/test/quiz.test.js", "templates/typescript-cloudflare/src/index.ts"]
+      "files": ["references/bot-playbooks.md", "references/rich-messages.md", "RESEARCH/pattern-projects.md", "templates/telegram-serverless/tgcloud/lib/quiz.js", "templates/telegram-serverless/test/quiz.test.js", "templates/typescript-cloudflare/src/index.ts"]
     },
     "moderation and admin": {
       "terms": ["moderation", "moderate", "admin", "permissions", "privacy mode", "group", "rate limit", "audit"],
-      "files": ["references/bot-playbooks.md", "references/safety-and-quality.md", "templates/python/src/telegram_bot/moderation.py", "templates/python/tests/test_moderation.py", "templates/python/README.md"]
+      "files": ["references/bot-playbooks.md", "references/safety-and-quality.md", "RESEARCH/pattern-projects.md", "templates/python/src/telegram_bot/moderation.py", "templates/python/tests/test_moderation.py", "templates/python/README.md"]
     },
     "buttons and rich formatting": {
       "terms": ["button", "buttons", "click", "inline keyboard", "reply keyboard", "rich message", "callback data", "callback game", "pay button", "copy text", "disabled button", "login url", "web app button", "switch inline query", "request users", "request chat", "managed bot button", "classic", "hybrid", "custom emoji", "premium"],
@@ -55,7 +55,7 @@
     },
     "dependencies and library support": {
       "terms": ["dependency", "dependencies", "package", "version", "pin", "library", "maintained", "license", "supported", "experimental", "ffmpeg"],
-      "files": ["RESEARCH/library_matrix.md", "RESEARCH/library_support_evidence.json", "RESEARCH/bot_api_coverage.md", "references/decision-engine.md", "templates/README.md"]
+      "files": ["RESEARCH/library_matrix.md", "RESEARCH/library_support_evidence.json", "RESEARCH/bot_api_coverage.md", "RESEARCH/pattern-projects.md", "references/decision-engine.md", "templates/README.md"]
     },
     "security and validation": {
       "terms": ["security", "secrets", "validator", "validation", "callback data", "admin rights", "payment verification", "rate limits", "safe files"],

@@ -12,6 +12,7 @@ RESEARCH/library_matrix.md
 RESEARCH/library_metadata.json
 RESEARCH/library_support_evidence.json
 RESEARCH/official_telegram.md
+RESEARCH/pattern-projects.md
 RESEARCH/sources.md
 SKILL.md
 agents/openai.yaml
