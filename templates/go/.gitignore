@@ -1,0 +1,4 @@
+.env
+/data/
+/telegram-bot
+/coverage.out
