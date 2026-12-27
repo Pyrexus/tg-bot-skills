@@ -28,6 +28,11 @@ def dispatch_update(client: BotClient, database: Database, update: dict[str, Any
             str(pre_checkout["id"]), valid, None if valid else "This invoice is no longer valid.",
         )
         return
+    if mode == "pdf":
+        from .pdf_tool import handle_pdf
+        if update.get("message"):
+            handle_pdf(client, update["message"])
+        return
     if mode == "moderation":
         from .moderation import moderate
         moderate(client, database, update)

@@ -46,6 +46,18 @@ docker run --rm --env-file .env -v "$PWD/data:/app/data" telegram-bot
 
 ## Extension points
 
+### PDF notes and invoice previews
+
+Set `BOT_MODE=pdf` and send `/pdf My notes` in a private chat. The bot wraps up to 3,500 characters across five A4 pages, using the built-in Western European font. It keeps the PDF in memory until upload. To preview an invoice, send the following as one message.
+
+```text
+/invoice
+Apples | 2 | 2.50
+Oranges | 1 | 3.25
+```
+
+Use up to 24 items with a name, positive whole quantity and USD unit price. The preview shows a subtotal only. It omits taxes, invoice numbers and payment processing. Add business details and review applicable requirements before issuing invoices.
+
 ### Local AI chat
 
 Set `BOT_MODE=ai`, `OWNER_ID` and `OLLAMA_MODEL`. Run a local Ollama service with that model already installed. By default the bot uses `http://127.0.0.1:11434/api/chat`. For Docker Desktop use `OLLAMA_URL=http://host.docker.internal:11434` when the service is reachable privately from the container. Keep the model endpoint private. This mode does not use a hosted provider or require a paid API key.

@@ -31,6 +31,12 @@ def project_profile(plan: dict) -> dict:
     mode = "starter"
     steps = ["Implement the requested behavior and remove unrelated example commands."]
     pending = features - {"long_polling", "mtproto_session", "rich_messages"}
+    if ("pdf" in features and template == "templates/python" and
+            not features & {"marketplace", "moderation", "ai_chat"}):
+        mode = "pdf"
+        pending.discard("pdf")
+        steps = ["Use /pdf with Western European text or /invoice with USD line items in a private chat.",
+                 "Confirm fonts, branding, invoice numbering and local requirements. Invoices are previews only."]
     if ("ai_chat" in features and template == "templates/python" and not features & {"marketplace", "moderation"}
             and not re.search(r"\b(?:openai|anthropic|gemini|claude|gpt)\b", plan["intent"], re.I)):
         mode = "ai"
@@ -165,7 +171,7 @@ def generate(request: str, destination: Path, answers: Answers | None = None) ->
         worker = json.loads(config.read_text(encoding="utf-8"))
         worker["vars"]["BOT_MODE"] = "marketplace"
         config.write_text(json.dumps(worker, indent=2) + "\n", encoding="utf-8")
-    elif plan["project"]["mode"] in {"marketplace", "moderation", "ai"}:
+    elif plan["project"]["mode"] in {"marketplace", "moderation", "ai", "pdf"}:
         env_example = target / ".env.example"
         env_text = env_example.read_text(encoding="utf-8")
         env_example.write_text(env_text.replace("BOT_MODE=demo", "BOT_MODE=" + plan["project"]["mode"]), encoding="utf-8")

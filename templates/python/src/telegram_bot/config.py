@@ -25,8 +25,8 @@ class Settings:
         if not token or token == "replace-with-botfather-token":
             raise RuntimeError("BOT_TOKEN is required. Copy .env.example to .env and set it.")
         bot_mode = os.getenv("BOT_MODE", "demo").strip().lower()
-        if bot_mode not in {"demo", "marketplace", "moderation", "ai"}:
-            raise RuntimeError("BOT_MODE must be demo, marketplace, moderation or ai")
+        if bot_mode not in {"demo", "marketplace", "moderation", "ai", "pdf"}:
+            raise RuntimeError("BOT_MODE must be demo, marketplace, moderation, ai or pdf")
         owner_value = os.getenv("OWNER_ID", "").strip()
         try:
             owner_id = int(owner_value) if owner_value else None

@@ -120,9 +120,11 @@ templates/python/src/telegram_bot/handlers.py
 templates/python/src/telegram_bot/main.py
 templates/python/src/telegram_bot/marketplace.py
 templates/python/src/telegram_bot/moderation.py
+templates/python/src/telegram_bot/pdf_tool.py
 templates/python/src/telegram_bot/rich_messages.py
 templates/python/tests/test_ai.py
 templates/python/tests/test_moderation.py
+templates/python/tests/test_pdf_tool.py
 templates/python/tests/test_template.py
 templates/ruby/.dockerignore
 templates/ruby/.env.example
