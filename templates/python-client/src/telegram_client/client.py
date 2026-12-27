@@ -24,21 +24,21 @@ class SafeClient:
         self.settings = settings
         self.database = database
         self.me_id: int | None = None
+        # Telethon opens the SQLite file in its constructor, before start().
+        session_path = Path(settings.session_path)
+        session_path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.client = client or TelegramClient(
             settings.session_path,
             settings.api_id,
             settings.api_hash,
             flood_sleep_threshold=0,
         )
+        session_file = session_path if session_path.suffix == ".session" else Path(f"{session_path}.session")
+        if client is None and os.name == "posix" and session_file.is_file():
+            session_file.chmod(0o600)
 
     async def start(self) -> None:
         self.database.initialize()
-        session_path = Path(self.settings.session_path)
-        session_path.parent.mkdir(parents=True, exist_ok=True)
-        try:
-            os.chmod(session_path.parent, 0o700)
-        except OSError:
-            pass
         await self.client.start(
             phone=lambda: self.settings.phone,
             code_callback=lambda: asyncio.to_thread(input, "Telegram login code: "),
@@ -46,10 +46,6 @@ class SafeClient:
         )
         me = await self.client.get_me()
         self.me_id = int(me.id)
-        try:
-            os.chmod(f"{self.settings.session_path}.session", 0o600)
-        except OSError:
-            pass
 
     async def stop(self) -> None:
         await self.client.disconnect()

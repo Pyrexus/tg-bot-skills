@@ -17,6 +17,18 @@ def settings(tmp_path: Path, threshold: int = 20) -> Settings:
     return Settings(123, "hash", "+10000000000", str(tmp_path / "client"), str(tmp_path / "client.sqlite3"), threshold)
 
 
+def test_cold_start_creates_private_directory_before_constructor(tmp_path, monkeypatch):
+    directory = tmp_path / "new" / "data"
+
+    def constructor(path, *args, **kwargs):
+        assert Path(path).parent.is_dir()
+        return Mock()
+
+    monkeypatch.setattr("telegram_client.client.TelegramClient", constructor)
+    SafeClient(settings(directory), Database(str(directory / "client.sqlite3")))
+    assert directory.is_dir()
+
+
 def test_database_message_dedup_is_idempotent(tmp_path: Path) -> None:
     database = Database(str(tmp_path / "client.sqlite3"))
     database.initialize()

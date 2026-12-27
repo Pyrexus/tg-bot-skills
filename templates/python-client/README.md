@@ -10,11 +10,13 @@ Create an API ID and API hash through Telegram's developer tools. Copy `.env.exa
 
 ```sh
 python -m venv .venv
-\.venv\Scripts\activate
+source .venv/bin/activate
 python -m pip install -r requirements.lock
 python -m pip install --no-deps -e .
 telegram-client
 ```
+
+On Windows PowerShell activate the environment with `.\.venv\Scripts\Activate.ps1`. Use a dedicated private directory for session storage. New directories are created before the client opens its file. The starter leaves existing directory permissions unchanged.
 
 The first run asks for the login code and, when enabled, the 2FA password. Telethon's `TELEGRAM_SESSION_PATH.session` file contains reusable account authorization and is not encrypted by Telethon. Treat it like a password. The starter applies owner-only file permissions where the operating system supports them. Keep it outside source control and mount it on private storage with full-disk or volume encryption. Do not copy it into logs, tickets, or chat.
 
